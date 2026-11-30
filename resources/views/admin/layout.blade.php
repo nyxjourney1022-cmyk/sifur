@@ -7,6 +7,11 @@
     <title>@yield('title', 'Dashboard') – Admin</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+     <style>
+        @media (min-width: 1024px) {
+            .main-wrap { padding-left: 14rem; }
+        }
+    </style>
 </head>
 <body class="bg-cream text-ink font-sans antialiased">
 @php
@@ -43,7 +48,7 @@
     <a href="{{ route('home') }}" class="m-3 px-3 py-2.5 rounded-lg text-sm hover:bg-white/10">↗ Lihat Toko</a>
 </aside>
 
-<div class="lg:pl-56 min-h-screen flex flex-col">
+<div class="main-wrap min-h-screen flex flex-col">
     {{-- NAVBAR --}}
     <header class="h-16 sticky top-0 z-20 bg-cream/90 backdrop-blur border-b border-sand flex items-center justify-between px-4 lg:px-8">
         <div class="flex items-center gap-3 min-w-0">
