@@ -759,5 +759,19 @@ document.addEventListener('DOMContentLoaded', () => {
     @endauth
 });
 </script>
+@auth
+<script>
+    let idleTimer;
+    function resetIdle() {
+        clearTimeout(idleTimer);
+        idleTimer = setTimeout(() => {
+            window.location.href = '{{ route("login") }}';
+        }, 60 * 60 * 1000);
+    }
+    ['click','keydown','mousemove','scroll','touchstart'].forEach(e =>
+        window.addEventListener(e, resetIdle, { passive: true }));
+    resetIdle();
+</script>
+@endauth
 </body>
 </html>
