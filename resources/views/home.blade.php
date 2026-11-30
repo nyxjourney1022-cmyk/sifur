@@ -61,11 +61,11 @@
         <div class="fade-up-2 relative hidden lg:block -mt-10">
             <div class="relative w-full aspect-square max-w-lg mx-auto">
 
-                {{-- Foto hero --}}
-                <div class="absolute inset-0 rounded-[3rem] overflow-hidden shadow-2xl">
-                    <img src="{{ asset('storage/hero.jpg') }}"
-                         alt="Ruang tamu furniture kayu"
-                         class="w-full h-full object-cover">
+               {{-- Foto hero --}}
+<div class="absolute inset-0 rounded-[3rem] overflow-hidden shadow-2xl">
+    <img src="{{ asset('image/furniture-ruang-tamu-kayu.jpg') }}"
+         alt="Ruang tamu furniture kayu"
+         class="w-full h-full object-cover">
                     {{-- Subtle gradient overlay bawah --}}
                     <div class="absolute inset-0 bg-gradient-to-t from-ink/20 via-transparent to-transparent"></div>
                 </div>
