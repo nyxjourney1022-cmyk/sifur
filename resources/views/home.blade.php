@@ -125,15 +125,15 @@
                 ];
                 $color = $colors[$i % 4];
 
-                // Mapping kategori ke file gambar
-                $imageMap = [
-                    'ruang tamu'  => 'Ruang tamu.jpg',
-                    'kamar tidur' => 'Kamar tidur.jpg',
-                    'ruang makan' => 'Ruang Makan.jpg',
-                    'ruang kerja' => 'Ruang kantor.jpg',
-                ];
-                $imgFile = $imageMap[strtolower(data_get($category, 'name'))] ?? null;
-                $imgUrl  = $imgFile ? asset('storage/image/' . $imgFile) : null;
+    // Mapping kategori ke file gambar
+$imageMap = [
+    'ruang tamu'  => 'ruang-tamu.jpg',
+    'kamar tidur' => 'kamar-tidur.jpg',
+    'ruang makan' => 'ruang-makan.jpg',
+    'ruang kerja' => 'ruang-kerja.jpg',
+];
+$imgFile = $imageMap[strtolower(data_get($category, 'name'))] ?? null;
+$imgUrl  = $imgFile ? asset('image/kategori/' . $imgFile) : null;
             @endphp
             <a href="{{ url('/katalog') }}?kategori={{ urlencode(data_get($category, 'name')) }}"
                class="group relative {{ $color }} rounded-3xl min-h-[160px] flex flex-col justify-end overflow-hidden transition-transform duration-200 hover:scale-[1.02] active:scale-[0.98]">
