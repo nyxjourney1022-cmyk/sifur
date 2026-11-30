@@ -25,15 +25,16 @@
 <div id="overlay" onclick="toggleSidebar(false)" class="fixed inset-0 bg-black/40 z-30 hidden lg:hidden"></div>
 
 {{-- SIDEBAR: tersembunyi di ponsel, tetap tampil di laptop --}}
-<aside id="sidebar" class="fixed inset-y-0 left-0 w-64 bg-ink text-cream flex flex-col z-40 -translate-x-full lg:translate-x-0 transition-transform">
-    <div class="h-16 flex items-center justify-between px-5 border-b border-white/10">
-        <span class="font-serif text-xl font-semibold">Sifur Admin</span>
+<aside id="sidebar" class="fixed inset-y-0 left-0 w-56 flex flex-col z-40 -translate-x-full lg:translate-x-0 transition-transform" style="background:#1c1108;">
+    <div class="px-5 pt-6 pb-4 shrink-0">
+        <span class="font-serif text-2xl font-semibold" style="color:#c47c3a;">Sifur Admin</span>
         <button onclick="toggleSidebar(false)" class="lg:hidden p-1" aria-label="Tutup menu">✕</button>
     </div>
     <nav class="flex-1 p-3 space-y-1 text-sm overflow-y-auto">
         @foreach($menu as [$route, $label, $icon])
-            <a href="{{ route($route) }}"
-               class="flex items-center gap-3 px-3 py-2.5 rounded-lg {{ request()->routeIs($route) ? 'bg-wood text-white' : 'hover:bg-white/10' }}">
+    <a href="{{ route($route) }}"
+       class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm mb-0.5"
+       style="{{ request()->routeIs($route) ? 'background:#2e2010; color:#ffffff; font-weight:600;' : 'color:#ffffff;' }}">
                 <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="{{ $icon }}"/></svg>
                 {{ $label }}
             </a>
@@ -42,7 +43,7 @@
     <a href="{{ route('home') }}" class="m-3 px-3 py-2.5 rounded-lg text-sm hover:bg-white/10">↗ Lihat Toko</a>
 </aside>
 
-<div class="lg:pl-64 min-h-screen flex flex-col">
+<div class="lg:pl-56 min-h-screen flex flex-col">
     {{-- NAVBAR --}}
     <header class="h-16 sticky top-0 z-20 bg-cream/90 backdrop-blur border-b border-sand flex items-center justify-between px-4 lg:px-8">
         <div class="flex items-center gap-3 min-w-0">
