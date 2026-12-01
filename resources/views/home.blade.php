@@ -2,6 +2,37 @@
 
 @section('title', 'Beranda')
 
+@push('styles')
+<style>
+    /* Parallax — pastikan elemen yang bergerak tidak menyebabkan reflow layout */
+    #parallax-hero-img,
+    #parallax-deco-1,
+    #parallax-deco-2,
+    #parallax-about-deco,
+    #parallax-cta-1,
+    #parallax-cta-2 {
+        will-change: transform;
+    }
+
+    /* Fade-in animasi untuk hero saat halaman load */
+    .fade-up {
+        animation: fadeUp 0.8s ease both;
+    }
+    .fade-up-2 {
+        animation: fadeUp 0.8s 0.15s ease both;
+    }
+    @keyframes fadeUp {
+        from { opacity: 0; transform: translateY(28px); }
+        to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Pastikan foto hero tidak tampak terpotong saat parallax */
+    #parallax-hero-img {
+        transform-origin: center center;
+    }
+</style>
+@endpush
+
 @section('content')
 
 {{-- ═══════════════════════════════════════════════════════
@@ -11,8 +42,8 @@
 
     {{-- Background decorative shapes --}}
     <div class="absolute inset-0 pointer-events-none">
-        <div class="absolute -top-32 -right-32 w-[600px] h-[600px] rounded-full bg-sand opacity-60"></div>
-        <div class="absolute bottom-0 -left-24 w-80 h-80 rounded-full bg-sand opacity-40"></div>
+        <div id="parallax-deco-1" class="absolute -top-32 -right-32 w-[600px] h-[600px] rounded-full bg-sand opacity-60 will-change-transform"></div>
+        <div id="parallax-deco-2" class="absolute bottom-0 -left-24 w-80 h-80 rounded-full bg-sand opacity-40 will-change-transform"></div>
     </div>
 
     <div class="relative max-w-7xl mx-auto px-6 lg:px-8 w-full py-1 grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
@@ -63,9 +94,10 @@
 
                {{-- Foto hero --}}
 <div class="absolute inset-0 rounded-[3rem] overflow-hidden shadow-2xl">
-    <img src="{{ asset('image/furniture-ruang-tamu-kayu.jpg') }}"
+    <img id="parallax-hero-img"
+         src="{{ asset('image/furniture-ruang-tamu-kayu.jpg') }}"
          alt="Ruang tamu furniture kayu"
-         class="w-full h-full object-cover">
+         class="w-full h-full object-cover scale-110 will-change-transform">
                     {{-- Subtle gradient overlay bawah --}}
                     <div class="absolute inset-0 bg-gradient-to-t from-ink/20 via-transparent to-transparent"></div>
                 </div>
@@ -287,9 +319,12 @@ $imgUrl  = $imgFile ? asset('image/kategori/' . $imgFile) : null;
 {{-- ═══════════════════════════════════════════════════════
      TENTANG
 ═══════════════════════════════════════════════════════ --}}
-<section id="tentang" class="py-24 bg-olive text-white">
+<section id="tentang" class="py-24 bg-olive text-white overflow-hidden">
     <div class="max-w-7xl mx-auto px-6 lg:px-8">
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center relative">
+            {{-- Dekorasi parallax background --}}
+            <div id="parallax-about-deco"
+                 class="absolute -right-24 -top-24 w-96 h-96 rounded-full bg-white/5 pointer-events-none will-change-transform hidden lg:block"></div>
             <div>
                 <span class="text-xs font-semibold tracking-widest uppercase text-white/60 mb-4 block">Tentang Kami</span>
                 <h2 class="font-serif text-4xl md:text-5xl font-medium leading-tight mb-6">
@@ -359,8 +394,8 @@ $imgUrl  = $imgFile ? asset('image/kategori/' . $imgFile) : null;
     <div class="max-w-7xl mx-auto px-6 lg:px-8">
         <div class="bg-ink rounded-[2.5rem] px-8 md:px-16 py-16 text-center relative overflow-hidden">
             {{-- Decoration --}}
-            <div class="absolute -top-16 -right-16 w-64 h-64 rounded-full bg-wood/10"></div>
-            <div class="absolute -bottom-16 -left-16 w-64 h-64 rounded-full bg-olive/10"></div>
+            <div id="parallax-cta-1" class="absolute -top-16 -right-16 w-64 h-64 rounded-full bg-wood/10 will-change-transform"></div>
+            <div id="parallax-cta-2" class="absolute -bottom-16 -left-16 w-64 h-64 rounded-full bg-olive/10 will-change-transform"></div>
 
             <div class="relative">
                 <span class="text-xs font-semibold tracking-widest uppercase text-white/50 mb-4 block">Hubungi Kami</span>
@@ -393,6 +428,7 @@ $imgUrl  = $imgFile ? asset('image/kategori/' . $imgFile) : null;
 
 @push('scripts')
 <script>
+    // ── Product scroll buttons ───────────────────────────────
     const scrollEl = document.getElementById('prod-scroll');
     const btnLeft  = document.getElementById('scroll-left');
     const btnRight = document.getElementById('scroll-right');
@@ -413,6 +449,68 @@ $imgUrl  = $imgFile ? asset('image/kategori/' . $imgFile) : null;
     scrollEl?.addEventListener('scroll', updateButtons);
     updateButtons();
 
+    // ── Parallax ─────────────────────────────────────────────
+    // Hanya aktif di desktop (layar ≥ 1024px) supaya tidak janky di mobile
+    const isDesktop = () => window.innerWidth >= 1024;
 
+    // Target elemen parallax beserta kecepatan (0–1: lebih lambat, >1: lebih cepat, negatif: berlawanan)
+    const parallaxTargets = [
+        // Hero — foto bergerak lebih lambat 0.35× kecepatan scroll
+        { el: () => document.getElementById('parallax-hero-img'),   speed: 0.35 },
+        // Hero — dekorasi lingkaran kanan atas lebih lambat 0.2×
+        { el: () => document.getElementById('parallax-deco-1'),     speed: 0.20 },
+        // Hero — dekorasi lingkaran kiri bawah berlawanan arah
+        { el: () => document.getElementById('parallax-deco-2'),     speed: -0.15 },
+        // Tentang — dekorasi lingkaran kanan
+        { el: () => document.getElementById('parallax-about-deco'), speed: 0.25 },
+        // CTA — lingkaran kanan atas
+        { el: () => document.getElementById('parallax-cta-1'),      speed: 0.30 },
+        // CTA — lingkaran kiri bawah berlawanan
+        { el: () => document.getElementById('parallax-cta-2'),      speed: -0.20 },
+    ];
+
+    let ticking = false;
+
+    function applyParallax() {
+        if (!isDesktop()) return;
+
+        const scrollY = window.scrollY;
+
+        parallaxTargets.forEach(({ el: getEl, speed }) => {
+            const el = getEl();
+            if (!el) return;
+
+            const rect   = el.closest('section')?.getBoundingClientRect();
+            const viewH  = window.innerHeight;
+
+            // Hanya proses jika section terlihat di viewport (±1 layar)
+            if (rect && (rect.bottom < -viewH || rect.top > viewH * 2)) return;
+
+            const offset = scrollY * speed;
+            el.style.transform = `translateY(${offset}px)`;
+        });
+
+        ticking = false;
+    }
+
+    window.addEventListener('scroll', () => {
+        if (!ticking) {
+            requestAnimationFrame(applyParallax);
+            ticking = true;
+        }
+    }, { passive: true });
+
+    // Reset transform saat resize ke mobile agar tidak ada sisa offset
+    window.addEventListener('resize', () => {
+        if (!isDesktop()) {
+            parallaxTargets.forEach(({ el: getEl }) => {
+                const el = getEl();
+                if (el) el.style.transform = '';
+            });
+        }
+    });
+
+    // Jalankan sekali saat load
+    applyParallax();
 </script>
 @endpush
