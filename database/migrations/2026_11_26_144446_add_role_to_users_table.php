@@ -8,6 +8,10 @@ return new class extends Migration
 {
     public function up(): void
     {
+        if (Schema::hasColumn('users', 'role')) {
+            return; // sudah ditambahkan oleh migration sebelumnya
+        }
+
         Schema::table('users', function (Blueprint $table) {
             $table->string('role')->default('customer')->after('email');
         });
