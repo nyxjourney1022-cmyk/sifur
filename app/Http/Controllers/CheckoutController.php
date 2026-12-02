@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Mail\OrderConfirmation;
 use App\Models\Barang;
 use App\Models\Pelanggan;
 use App\Models\Reservasi;
@@ -9,6 +10,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\ValidationException;
 
 class CheckoutController extends Controller
@@ -195,6 +197,19 @@ class CheckoutController extends Controller
 
                 return $reservasi;
             }, 3);
+
+            // ── F8: Kirim email konfirmasi pesanan ───────────
+            try {
+                $reservasi->load(['pelanggan', 'detailReservasis.barang']);
+                Mail::to($user->email)->send(new OrderConfirmation(
+                    reservasi:  $reservasi,
+                    storeName:  \App\Models\Furniture::value('nama_toko') ?? config('app.name'),
+                    whatsapp:   HomeController::getWhatsapp(),
+                ));
+            } catch (\Throwable $e) {
+                // Email gagal tidak boleh menggagalkan checkout
+                Log::warning('Email konfirmasi gagal dikirim', ['reservasi_id' => $reservasi->id, 'error' => $e->getMessage()]);
+            }
 
             return response()->json([
                 'success'      => true,

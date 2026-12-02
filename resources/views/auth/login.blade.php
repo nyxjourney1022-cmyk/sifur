@@ -65,7 +65,10 @@
                 <div>
                     <div class="flex items-center justify-between mb-1.5">
                         <label class="text-sm font-medium text-ink">Password</label>
-                    </div>
+                        <a href="{{ route('password.request') }}"
+                           class="text-xs text-wood hover:text-wood-dark transition-colors">
+                            Lupa password?
+                        </a>                    </div>
                     <input type="password" name="password" required
                            class="w-full bg-sand border-0 rounded-xl px-4 py-3 text-sm text-ink placeholder-muted focus:ring-2 focus:ring-wood focus:outline-none transition"
                            placeholder="••••••••">

@@ -194,4 +194,43 @@ class HomeController extends Controller
             default        => 'All Rooms',
         };
     }
+
+    // ── F5: Halaman Detail Produk ────────────────────────────
+    public function showProduk(int $id)
+    {
+        $produk = Barang::with(['kayu', 'reviews.user'])->findOrFail($id);
+
+        $avgRating    = round($produk->reviews->avg('rating') ?? 0, 1);
+        $totalReviews = $produk->reviews->count();
+
+        // 4 produk terkait (sama kategori, bukan dirinya sendiri)
+        $related = Barang::with('kayu')
+            ->where('id', '!=', $id)
+            ->where('stok_barang', '>', 0)
+            ->when($produk->kategori, fn($q) => $q->where('kategori', $produk->kategori))
+            ->latest()
+            ->take(4)
+            ->get();
+
+        // Jika kategori kosong atau kurang dari 4, tambah dari produk lain
+        if ($related->count() < 4) {
+            $existing = $related->pluck('id')->push($id);
+            $extra = Barang::with('kayu')
+                ->whereNotIn('id', $existing)
+                ->where('stok_barang', '>', 0)
+                ->latest()
+                ->take(4 - $related->count())
+                ->get();
+            $related = $related->merge($extra);
+        }
+
+        return view('produk-detail', [
+            'produk'       => $produk,
+            'avgRating'    => $avgRating,
+            'totalReviews' => $totalReviews,
+            'related'      => $related,
+            'whatsapp'     => static::getWhatsapp(),
+            'store_name'   => \App\Models\Furniture::value('nama_toko') ?? config('app.name'),
+        ]);
+    }
 }

@@ -172,6 +172,13 @@
 
     {{-- Aksi --}}
     <div class="flex flex-col sm:flex-row gap-3">
+        @if(strtolower($order->status) === 'menunggu')
+        {{-- F9: Tombol batalkan di halaman detail --}}
+        <button onclick="cancelOrder({{ $order->id }})"
+                class="flex-1 text-center border-2 border-red-200 text-red-600 font-semibold px-7 py-3.5 rounded-full hover:bg-red-50 transition-colors">
+            Batalkan Pesanan
+        </button>
+        @endif
         <a href="{{ route('katalog') }}"
            class="flex-1 text-center bg-wood text-white font-semibold px-7 py-3.5 rounded-full hover:bg-wood-dark transition-colors">
             Belanja Lagi
@@ -183,4 +190,29 @@
         </a>
     </div>
 </div>
+
+@push('scripts')
+<script>
+async function cancelOrder(id) {
+    if (!confirm('Batalkan pesanan #' + id + '? Tindakan ini tidak bisa diurungkan.')) return;
+
+    try {
+        const res  = await fetch(`/pesanan/${id}/cancel`, {
+            method:  'POST',
+            headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': CSRF },
+        });
+        const data = await res.json();
+
+        if (data.success) {
+            showToast('Pesanan berhasil dibatalkan.');
+            setTimeout(() => window.location.reload(), 1000);
+        } else {
+            showToast(data.message ?? 'Gagal membatalkan pesanan.', true);
+        }
+    } catch(e) {
+        showToast('Gagal terhubung ke server.', true);
+    }
+}
+</script>
+@endpush
 @endsection

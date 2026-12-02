@@ -16,10 +16,13 @@ use App\Http\Controllers\ChatController;
 use App\Http\Controllers\AdminController;
 use Illuminate\Support\Facades\Route;
 
-// ── Public pages ──────────────────────────────────────────────
+// ── Public pages ──────────────────────────────────────
 Route::get('/',             [HomeController::class, 'index'])->name('home');
 Route::get('/katalog',      [HomeController::class, 'katalog'])->name('katalog');
 Route::get('/katalog/data', [HomeController::class, 'katalogData'])->name('katalog.data');
+
+// ── F5: Detail produk ─────────────────────────────────
+Route::get('/produk/{id}',  [HomeController::class, 'showProduk'])->name('produk.show')->where('id', '[0-9]+');
 
 // ── Auth ──────────────────────────────────────────────────────
 Route::middleware('guest')->group(function () {
@@ -27,6 +30,12 @@ Route::middleware('guest')->group(function () {
     Route::post('/register', [AuthController::class, 'register']);
     Route::get('/login',     [AuthController::class, 'showLogin'])->name('login');
     Route::post('/login',    [AuthController::class, 'login']);
+
+    // ── F6: Lupa Password (OTP) ───────────────────────────
+    Route::get('/forgot-password',         [AuthController::class, 'showForgotPassword'])->name('password.request');
+    Route::post('/forgot-password',        [AuthController::class, 'sendOtp'])->name('password.email');
+    Route::get('/reset-password/otp',      [AuthController::class, 'showOtpForm'])->name('password.otp');
+    Route::post('/reset-password/verify',  [AuthController::class, 'verifyOtp'])->name('password.verify');
 });
 
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout')->middleware('auth');
@@ -73,8 +82,10 @@ Route::middleware('auth')->group(function () {
     Route::delete('/reviews/{barangId}', [ReviewController::class, 'destroy']);
 
     // Pesanan
-    Route::get('/pesanan',      [OrderController::class, 'index'])->name('pesanan');
-    Route::get('/pesanan/{id}', [OrderController::class, 'show'])->name('pesanan.show');
+    Route::get('/pesanan',         [OrderController::class, 'index'])->name('pesanan');
+    Route::get('/pesanan/{id}',    [OrderController::class, 'show'])->name('pesanan.show');
+    // ── F9: Batalkan pesanan ──────────────────────────
+    Route::post('/pesanan/{id}/cancel', [OrderController::class, 'cancel'])->name('pesanan.cancel');
 });
 
 // ── Chat CS — rate limited ────────────────────────────────────

@@ -13,7 +13,7 @@
 
 <div class="group bg-cream rounded-3xl overflow-hidden hover:shadow-xl hover:-translate-y-1 transition-all duration-300">
     {{-- Image --}}
-    <div class="w-full {{ $imgH }} bg-sand overflow-hidden relative">
+    <a href="{{ route('produk.show', data_get($product, 'id')) }}" class="block w-full {{ $imgH }} bg-sand overflow-hidden relative">
         @if(data_get($product, 'image'))
             <img src="{{ data_get($product, 'image') }}"
                  alt="{{ data_get($product, 'name') }}"
@@ -73,7 +73,7 @@
                 </svg>
             </a>
         </div>
-    </div>
+    </a>
 
     {{-- Info --}}
     <div class="p-5">
@@ -88,7 +88,9 @@
             @endif
         </div>
         <h3 class="font-semibold text-ink text-base leading-snug mt-1">
-            {{ data_get($product, 'name') }}
+            <a href="{{ route('produk.show', data_get($product, 'id')) }}" class="hover:text-wood transition-colors">
+                {{ data_get($product, 'name') }}
+            </a>
         </h3>
         <div class="flex items-center justify-between mt-3">
             <p class="font-serif text-xl font-medium text-wood">
