@@ -489,6 +489,9 @@ document.addEventListener('DOMContentLoaded', async () => {
             </button>
         </div>
 
+        {{-- Quota bar --}}
+        <div id="cs-quota-bar" class="hidden px-4 pt-3 pb-1 shrink-0"></div>
+
         {{-- Messages --}}
         <div id="cs-messages" class="flex-1 overflow-y-auto scroll-y px-4 py-4 space-y-3 bg-cream/40"
              style="min-height: 280px; max-height: 340px;">
@@ -547,9 +550,17 @@ document.addEventListener('DOMContentLoaded', async () => {
 
 <script>
 const CSWidget = {
-    history:  [],
-    isOpen:   false,
-    isTyping: false,
+    history:   [],
+    isOpen:    false,
+    isTyping:  false,
+    // Kuota — diisi saat widget pertama dibuka via /chat/quota
+    quota: {
+        used:      0,
+        limit:     {{ auth()->check() ? 20 : 5 }},
+        remaining: {{ auth()->check() ? 20 : 5 }},
+        is_guest:  {{ auth()->check() ? 'false' : 'true' }},
+        loaded:    false,
+    },
 
     toggle() {
         this.isOpen ? this.close() : this.open();
@@ -563,6 +574,8 @@ const CSWidget = {
         document.getElementById('cs-unread').classList.add('hidden');
         setTimeout(() => document.getElementById('cs-input')?.focus(), 100);
         this.scrollBottom();
+        // Ambil status kuota dari server saat pertama buka
+        if (!this.quota.loaded) this.loadQuota();
     },
     close() {
         this.isOpen = false;
@@ -570,6 +583,77 @@ const CSWidget = {
         document.getElementById('cs-window').classList.remove('flex');
         document.getElementById('cs-icon-open').classList.remove('hidden');
         document.getElementById('cs-icon-close').classList.add('hidden');
+    },
+
+    async loadQuota() {
+        try {
+            const res  = await fetch('/chat/quota', { headers: { 'Accept': 'application/json' } });
+            const data = await res.json();
+            this.quota = { ...data, loaded: true };
+            this.renderQuotaBar();
+            if (data.remaining <= 0) this.showQuotaBlocked();
+        } catch(e) {}
+    },
+
+    renderQuotaBar() {
+        const bar = document.getElementById('cs-quota-bar');
+        if (!bar) return;
+        const { used, limit, remaining, is_guest } = this.quota;
+        const pct  = Math.round((used / limit) * 100);
+        const color = remaining <= 1 ? 'bg-red-400' : remaining <= 2 ? 'bg-amber-400' : 'bg-green-400';
+
+        bar.innerHTML = `
+            <div class="flex items-center justify-between mb-1">
+                <span class="text-[10px] text-muted">
+                    ${is_guest ? 'Sisa pertanyaan gratis' : 'Sisa pertanyaan'}
+                </span>
+                <span class="text-[10px] font-semibold ${remaining <= 1 ? 'text-red-500' : 'text-muted'}">
+                    ${remaining}/${limit}
+                </span>
+            </div>
+            <div class="w-full h-1 bg-sand rounded-full overflow-hidden">
+                <div class="${color} h-full rounded-full transition-all duration-500" style="width:${pct}%"></div>
+            </div>
+            ${is_guest && remaining <= 2 && remaining > 0
+                ? `<p class="text-[10px] text-amber-600 mt-1">
+                       <a href="/login" class="underline font-semibold">Login</a> untuk mendapatkan 20 pertanyaan.
+                   </p>`
+                : ''}`;
+        bar.classList.remove('hidden');
+    },
+
+    showQuotaBlocked() {
+        // Nonaktifkan input
+        const input  = document.getElementById('cs-input');
+        const sendBtn = document.querySelector('#cs-widget button[onclick="CSWidget.send()"]');
+        if (input)   { input.disabled = true; input.placeholder = 'Kuota habis...'; }
+        if (sendBtn) sendBtn.disabled = true;
+
+        // Tampilkan banner di area messages
+        const existing = document.getElementById('cs-quota-blocked');
+        if (existing) return;
+
+        const msgs = document.getElementById('cs-messages');
+        const div  = document.createElement('div');
+        div.id = 'cs-quota-blocked';
+        div.className = 'mx-1 my-2 bg-amber-50 border border-amber-200 rounded-2xl px-4 py-3 text-center';
+        div.innerHTML = this.quota.is_guest
+            ? `<p class="text-xs font-semibold text-amber-800 mb-1">Kuota gratis habis (${this.quota.limit} pertanyaan)</p>
+               <p class="text-xs text-amber-700 mb-3">Login untuk mendapatkan 20 pertanyaan.</p>
+               <div class="flex gap-2 justify-center">
+                   <a href="/login"
+                      class="text-xs font-semibold bg-wood text-white px-4 py-1.5 rounded-full hover:bg-wood-dark transition-colors">
+                       Masuk
+                   </a>
+                   <a href="/register"
+                      class="text-xs font-semibold border border-wood text-wood px-4 py-1.5 rounded-full hover:bg-wood/5 transition-colors">
+                       Daftar
+                   </a>
+               </div>`
+            : `<p class="text-xs font-semibold text-amber-800 mb-1">Kuota chat habis (${this.quota.limit} pertanyaan)</p>
+               <p class="text-xs text-amber-700">Silakan hubungi kami via WhatsApp untuk bantuan lebih lanjut.</p>`;
+        msgs.appendChild(div);
+        this.scrollBottom();
     },
 
     scrollBottom() {
@@ -626,6 +710,12 @@ const CSWidget = {
         const msg   = input?.value?.trim();
         if (!msg || this.isTyping) return;
 
+        // Blok di frontend jika kuota habis (defense in depth)
+        if (this.quota.loaded && this.quota.remaining <= 0) {
+            this.showQuotaBlocked();
+            return;
+        }
+
         input.value = '';
         this.isTyping = true;
 
@@ -645,8 +735,24 @@ const CSWidget = {
 
             this.removeTyping();
 
+            // Kuota habis (server-side 429)
+            if (!data.success && data.quota_exceeded) {
+                this.quota.remaining = 0;
+                this.quota.used      = this.quota.limit;
+                this.renderQuotaBar();
+                this.showQuotaBlocked();
+                return;
+            }
+
             const reply = data.success ? data.reply : (data.message ?? 'Maaf, terjadi kesalahan.');
             this.addBubble('assistant', reply);
+
+            // Update kuota dari response
+            if (data.success && data.quota) {
+                this.quota = { ...data.quota, loaded: true };
+                this.renderQuotaBar();
+                if (this.quota.remaining <= 0) this.showQuotaBlocked();
+            }
 
             // Kalau ada produk rekomendasi, tampilkan card-nya
             if (data.success && data.produk?.length) {
@@ -663,7 +769,7 @@ const CSWidget = {
             this.addBubble('assistant', 'Koneksi gagal. Silakan coba lagi.');
         } finally {
             this.isTyping = false;
-            input?.focus();
+            if (this.quota.remaining > 0) input?.focus();
         }
     },
 

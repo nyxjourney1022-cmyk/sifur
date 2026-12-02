@@ -79,6 +79,7 @@ Route::middleware('auth')->group(function () {
 
 // ── Chat CS — rate limited ────────────────────────────────────
 Route::middleware('throttle:30,1')->group(function () {
+    Route::get('/chat/quota',        [ChatController::class, 'quotaStatus'])->name('chat.quota');
     Route::post('/chat',             [ChatController::class, 'send'])->name('chat.send');
     Route::post('/chat/rekomendasi', [ChatController::class, 'rekomendasiKategori'])->name('chat.rekomendasi');
 });
