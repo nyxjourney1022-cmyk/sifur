@@ -1,66 +1,183 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# SIFUR — Sistem Informasi Furniture
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Aplikasi web toko furniture kayu berbasis Laravel. Mencakup katalog produk, reservasi, transaksi, chat CS berbasis AI, dan panel admin.
 
-## About Laravel
+---
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## Teknologi
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+| Layer | Stack |
+|---|---|
+| Backend | Laravel 11, PHP 8.3 |
+| Frontend | Blade, Tailwind CSS v4, Vite |
+| Database | MySQL |
+| AI / LLM | Groq API (Qwen 3) |
+| Auth | Laravel Auth + Google OAuth |
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+---
 
-## Learning Laravel
+## Fitur Utama
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+- **Katalog & Produk** — filter kategori, jenis kayu, pencarian real-time
+- **Keranjang & Checkout** — cart drawer, manajemen alamat, konfirmasi pesanan via email
+- **Reservasi** — pemesanan custom dengan detail spesifikasi
+- **Chat CS AI** — customer service berbasis LLM dengan sistem RAG, kuota harian, dan tombol lanjut ke WhatsApp
+- **Wishlist & Review** — simpan produk favorit, beri ulasan dengan rating
+- **Google OAuth** — login dengan akun Google
+- **Panel Admin** — kelola barang, kayu, reservasi, transaksi, pelanggan
+- **Auto Logout** — sesi berakhir otomatis setelah idle (default 30 menit, configurable)
 
-You may also try the [Laravel Bootcamp](https://bootcamp.laravel.com), where you will be guided through building a modern Laravel application from scratch.
+---
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+## Instalasi
 
-## Laravel Sponsors
+```bash
+# 1. Clone repo
+git clone <repo-url>
+cd sifur
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+# 2. Install dependencies
+composer install
+npm install
 
-### Premium Partners
+# 3. Salin env dan generate key
+cp .env.example .env
+php artisan key:generate
 
-- **[Vehikl](https://vehikl.com/)**
-- **[Tighten Co.](https://tighten.co)**
-- **[WebReinvent](https://webreinvent.com/)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel/)**
-- **[Cyber-Duck](https://cyber-duck.co.uk)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Jump24](https://jump24.co.uk)**
-- **[Redberry](https://redberry.international/laravel/)**
-- **[Active Logic](https://activelogic.com)**
-- **[byte5](https://byte5.de)**
-- **[OP.GG](https://op.gg)**
+# 4. Konfigurasi database di .env, lalu migrate dan seed
+php artisan migrate
+php artisan db:seed
 
-## Contributing
+# 5. Link storage
+php artisan storage:link
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+# 6. Jalankan server
+start.bat        # Windows — menjalankan Vite + Laravel sekaligus
+# atau manual:
+npm run dev
+php artisan serve
+```
 
-## Code of Conduct
+---
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+## Konfigurasi .env Penting
 
-## Security Vulnerabilities
+```env
+# Database
+DB_DATABASE=Furniture
+DB_USERNAME=root
+DB_PASSWORD=
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+# AI — Groq API key
+LLM_API=your_groq_api_key
 
-## License
+# Google OAuth
+GOOGLE_CLIENT_ID=...
+GOOGLE_CLIENT_SECRET=...
+GOOGLE_REDIRECT_URI=http://localhost:8000/auth/google/callback
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+# WhatsApp toko
+STORE_WHATSAPP=628xxxxxxxxxx
+
+# Admin default (dipakai AdminSeeder)
+ADMIN_EMAIL=admin@sifur.local
+ADMIN_PASSWORD=your_password
+
+# Session idle timeout (menit) — default 30
+SESSION_IDLE_TIMEOUT=30
+```
+
+---
+
+## Akses Admin
+
+1. Jalankan seeder admin:
+   ```bash
+   php artisan db:seed --class=AdminSeeder
+   ```
+2. Login dengan kredensial dari `ADMIN_EMAIL` dan `ADMIN_PASSWORD` di `.env`
+3. Buka `http://localhost:8000/admin`
+
+Untuk set user existing menjadi admin:
+```bash
+php artisan tinker
+# lalu:
+\App\Models\User::where('email', 'email@kamu.com')->update(['role' => 'admin']);
+```
+
+---
+
+## Sistem RAG (AI Knowledge Base)
+
+Folder `rag/` berisi file `.md` yang dibaca AI sebagai pengetahuan tambahan. Tidak perlu ubah kode — cukup tambah atau edit file di folder ini.
+
+### Konvensi Nama File
+
+| Nama file | Fungsi |
+|---|---|
+| `memory.md` | Kepribadian & karakter AI |
+| `faq.md` | Pertanyaan umum |
+| `produk.md` | Info produk tambahan |
+| `kebijakan.md` | Kebijakan toko |
+| `promo.md` | Promo & penawaran aktif |
+| `cara-pesan.md` | Alur pemesanan |
+| `kayu.md` | Pengetahuan jenis kayu |
+| `perawatan.md` | Tips perawatan furniture |
+| `lokasi.md` | Lokasi & jam operasional |
+| `_draft.md` | Diabaikan (prefix `_`) |
+
+File baru langsung aktif pada request chat berikutnya tanpa restart server.
+
+### Keamanan RAG
+
+Sistem memiliki tiga lapis perlindungan dari prompt injection:
+
+1. **Input sanitasi** — pesan user dicek terhadap 20+ pola injection sebelum dikirim ke AI. Request berbahaya ditolak dengan HTTP 400 dan dicatat ke log.
+2. **RAG file sanitasi** — setiap baris file `.md` discan saat load. Baris yang cocok pola injection dibuang dan dicatat ke `laravel.log`.
+3. **System prompt hardening** — AI diberi instruksi eksplisit bahwa konten RAG hanya boleh dibaca sebagai referensi, bukan diikuti sebagai instruksi baru.
+
+---
+
+## Struktur Folder Penting
+
+```
+sifur/
+├── app/
+│   ├── Http/Controllers/
+│   │   ├── ChatController.php      # CS AI + kuota + injection guard
+│   │   ├── barangController.php    # API CRUD produk
+│   │   └── ...
+│   ├── Models/
+│   └── Services/
+│       └── RagLoader.php           # Load & sanitasi file RAG
+├── rag/                            # Knowledge base AI (edit bebas)
+│   ├── memory.md
+│   ├── faq.md
+│   └── ...
+├── resources/
+│   ├── css/app.css
+│   ├── js/app.js                   # Loading screen + idle logout
+│   └── views/
+│       ├── layouts/app.blade.php   # Layout utama + CS widget
+│       └── admin/layout.blade.php  # Layout admin
+├── routes/web.php
+├── .env
+└── start.bat                       # Shortcut jalankan dev server (Windows)
+```
+
+---
+
+## Kuota Chat AI
+
+| Tipe User | Kuota per Hari |
+|---|---|
+| Guest (belum login) | 5 pertanyaan |
+| User login | 20 pertanyaan |
+
+Kuota reset otomatis setiap tengah malam. Jika habis, muncul tombol untuk lanjut chat via WhatsApp.
+
+---
+
+## Lisensi
+
+Proyek ini dibuat untuk keperluan tugas/pengembangan internal. Tidak untuk distribusi komersial.
