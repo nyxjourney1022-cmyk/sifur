@@ -33,14 +33,14 @@
 .snap-x-mandatory { scroll-snap-type: x mandatory; }
 .snap-start { scroll-snap-align: start; }
 
-/* Animations */
+/* Animations — dimulai paused, dijalankan JS setelah loading hilang */
 @keyframes fadeUp {
     from { opacity: 0; transform: translateY(24px); }
     to   { opacity: 1; transform: translateY(0); }
 }
-.fade-up   { animation: fadeUp .6s ease both; }
-.fade-up-2 { animation: fadeUp .6s .15s ease both; }
-.fade-up-3 { animation: fadeUp .6s .3s ease both; }
+.fade-up   { animation: fadeUp .6s ease both;        animation-play-state: paused; }
+.fade-up-2 { animation: fadeUp .6s .15s ease both;   animation-play-state: paused; }
+.fade-up-3 { animation: fadeUp .6s .3s ease both;    animation-play-state: paused; }
 
 @keyframes slideInRight {
     from { transform: translateX(100%); opacity: 0; }
@@ -71,29 +71,56 @@ h1, h2, h3 { font-family: 'Fraunces', Georgia, serif; }
     position: fixed;
     inset: 0;
     z-index: 999999;
-    background: #fff;
+    background: #F4EFE6; /* --color-cream */
     display: flex;
     flex-direction: column;
     justify-content: center;
     align-items: center;
-    transition: opacity 0.4s ease, visibility 0.4s ease;
+    gap: 16px;
+    /* transisi untuk fade-out */
+    transition: opacity 0.5s ease, visibility 0.5s ease;
+    opacity: 1;
+    visibility: visible;
 }
 
+/* Logo / nama toko */
+.sifur-loading-brand {
+    font-family: 'Fraunces', Georgia, serif;
+    font-size: 1.75rem;
+    font-weight: 600;
+    color: #2A2420; /* --color-ink */
+    letter-spacing: -0.01em;
+}
+
+/* Spinner sesuai tema wood */
 .sifur-loader {
-    width: 50px;
-    height: 50px;
-    border: 5px solid #e5e7eb;
-    border-top-color: #2563eb;
+    width: 44px;
+    height: 44px;
+    border: 3px solid #EBE3D4;      /* --color-sand */
+    border-top-color: #8A5A3B;      /* --color-wood */
     border-radius: 50%;
-    animation: sifur-spin 0.8s linear infinite;
+    animation: sifur-spin 0.75s linear infinite;
 }
 
 @keyframes sifur-spin {
-    to {
-        transform: rotate(360deg);
-    }
+    to { transform: rotate(360deg); }
 }
 
+.sifur-loading-text {
+    font-family: 'Inter', system-ui, sans-serif;
+    font-size: 0.8rem;
+    color: #4A413A; /* --color-muted */
+    letter-spacing: 0.04em;
+}
+
+/* State saat JS menghilangkan loading */
+#sifur-loading.sifur-loading-out {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+}
+
+/* Fallback — hidden class lama tetap didukung */
 #sifur-loading.hidden {
     opacity: 0;
     visibility: hidden;

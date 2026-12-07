@@ -40,6 +40,15 @@ Route::middleware('guest')->group(function () {
 
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout')->middleware('auth');
 
+// Session ping — extend session saat user masih aktif
+Route::post('/session/ping', function () {
+    if (auth()->check()) {
+        session()->regenerate(false); // perbarui last activity
+        return response()->json(['ok' => true]);
+    }
+    return response()->json(['ok' => false, 'expired' => true], 401);
+})->middleware('web')->name('session.ping');
+
 // Google OAuth
 Route::get('/auth/google',          [AuthController::class, 'googleRedirect'])->name('google.redirect');
 Route::get('/auth/google/callback', [AuthController::class, 'googleCallback'])->name('google.callback');

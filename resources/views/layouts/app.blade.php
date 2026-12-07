@@ -18,8 +18,9 @@
 <body class="bg-cream text-ink antialiased">
 {{-- LOADING SCREEN SIFUR --}}
 <div id="sifur-loading">
+    <span class="sifur-loading-brand">{{ $store_name ?? config('app.name') }}</span>
     <div class="sifur-loader"></div>
-    <p class="sifur-loading-text">Memuat SIFUR...</p>
+    <p class="sifur-loading-text">Memuat halaman...</p>
 </div>
 
 {{-- ══ NAVBAR ══════════════════════════════════════════════ --}}
@@ -872,16 +873,90 @@ document.addEventListener('DOMContentLoaded', () => {
 </script>
 @auth
 <script>
-    let idleTimer;
-    function resetIdle() {
-        clearTimeout(idleTimer);
-        idleTimer = setTimeout(() => {
-            window.location.href = '{{ route("login") }}';
-        }, 60 * 60 * 1000);
+// ── Auto Idle Logout ──────────────────────────────────────────
+// Timeout diambil dari env SESSION_IDLE_TIMEOUT (menit), default 30
+(function () {
+    const IDLE_MS  = {{ (int) env('SESSION_IDLE_TIMEOUT', 30) }} * 60 * 1000;
+    const PING_MS  = Math.max(60_000, Math.floor(IDLE_MS / 3)); // ping tiap 1/3 timeout
+    const WARN_MS  = 60_000; // munculkan warning 60 detik sebelum logout
+
+    let idleTimer, warnTimer, pingInterval;
+    let warned = false;
+
+    // ── Warning banner ────────────────────────────────────────
+    function showWarn() {
+        if (warned) return;
+        warned = true;
+        const el = document.createElement('div');
+        el.id = 'idle-warn';
+        el.className = 'fixed top-20 left-1/2 -translate-x-1/2 z-[9999] bg-amber-50 border border-amber-300 text-amber-900 text-sm font-medium px-5 py-3 rounded-xl shadow-lg flex items-center gap-3 whitespace-nowrap';
+        el.innerHTML = `
+            <svg class="w-4 h-4 text-amber-500 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v4m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
+            </svg>
+            <span>Sesi akan berakhir dalam 1 menit karena tidak ada aktivitas.</span>
+            <button onclick="document.getElementById('idle-warn')?.remove(); window._idleReset();"
+                class="ml-2 text-xs font-semibold underline text-amber-700 hover:text-amber-900">Tetap masuk</button>`;
+        document.body.appendChild(el);
     }
-    ['click','keydown','mousemove','scroll','touchstart'].forEach(e =>
-        window.addEventListener(e, resetIdle, { passive: true }));
-    resetIdle();
+
+    function hideWarn() {
+        document.getElementById('idle-warn')?.remove();
+        warned = false;
+    }
+
+    // ── Ping server ───────────────────────────────────────────
+    async function ping() {
+        try {
+            const res = await fetch('/session/ping', {
+                method: 'POST',
+                headers: { 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content }
+            });
+            if (!res.ok) doLogout();
+        } catch (e) {}
+    }
+
+    // ── Logout ────────────────────────────────────────────────
+    function doLogout() {
+        clearInterval(pingInterval);
+        clearTimeout(idleTimer);
+        clearTimeout(warnTimer);
+
+        // Buat dan submit form logout supaya CSRF valid
+        const form = document.createElement('form');
+        form.method = 'POST';
+        form.action = '{{ route("logout") }}';
+        const csrf = document.createElement('input');
+        csrf.type  = 'hidden';
+        csrf.name  = '_token';
+        csrf.value = document.querySelector('meta[name="csrf-token"]')?.content;
+        form.appendChild(csrf);
+        document.body.appendChild(form);
+        form.submit();
+    }
+
+    // ── Reset timer ───────────────────────────────────────────
+    function reset() {
+        clearTimeout(idleTimer);
+        clearTimeout(warnTimer);
+        hideWarn();
+
+        warnTimer = setTimeout(showWarn, IDLE_MS - WARN_MS);
+        idleTimer = setTimeout(doLogout, IDLE_MS);
+    }
+
+    // Ekspor reset agar warning banner bisa pakai
+    window._idleReset = reset;
+
+    // Mulai ping berkala
+    pingInterval = setInterval(ping, PING_MS);
+
+    // Event activity
+    ['click', 'keydown', 'mousemove', 'scroll', 'touchstart'].forEach(ev =>
+        window.addEventListener(ev, reset, { passive: true }));
+
+    reset(); // mulai timer pertama kali
+})();
 </script>
 @endauth
 </body>
