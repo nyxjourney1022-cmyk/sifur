@@ -25,6 +25,16 @@
             </div>
             @endif
 
+            {{-- Sesi expired --}}
+            @if(session('expired'))
+            <div class="bg-amber-50 border border-amber-200 text-amber-800 text-sm rounded-xl px-4 py-3 mb-6 flex items-center gap-2">
+                <svg class="w-4 h-4 shrink-0 text-amber-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v4m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
+                </svg>
+                Sesi kamu telah berakhir karena tidak aktif. Silakan masuk kembali.
+            </div>
+            @endif
+
             {{-- Success flash --}}
             @if(session('success'))
             <div class="bg-green-50 border border-green-200 text-green-700 text-sm rounded-xl px-4 py-3 mb-6">

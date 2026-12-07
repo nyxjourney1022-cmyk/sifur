@@ -853,40 +853,47 @@ document.addEventListener('DOMContentLoaded', () => {
         clearTimeout(idleTimer);
         clearTimeout(warnTimer);
 
-        // Buat dan submit form logout supaya CSRF valid
-        const form = document.createElement('form');
-        form.method = 'POST';
-        form.action = '{{ route("logout") }}';
-        const csrf = document.createElement('input');
-        csrf.type  = 'hidden';
-        csrf.name  = '_token';
-        csrf.value = document.querySelector('meta[name="csrf-token"]')?.content;
-        form.appendChild(csrf);
-        document.body.appendChild(form);
-        form.submit();
+        // GET ke endpoint khusus — invalidasi session di server lalu redirect ke login.
+        // Tidak pakai form POST karena CSRF token sudah expired bersama session.
+        window.location.href = '{{ route("logout.expired") }}';
     }
 
     // ── Reset timer ───────────────────────────────────────────
+    // Hanya reset countdown — TIDAK menyembunyikan warning.
+    // Warning hanya hilang kalau user klik "Tetap masuk".
     function reset() {
         clearTimeout(idleTimer);
         clearTimeout(warnTimer);
-        hideWarn();
 
-        warnTimer = setTimeout(showWarn, IDLE_MS - WARN_MS);
-        idleTimer = setTimeout(doLogout, IDLE_MS);
+        // Kalau warning belum muncul, jadwalkan ulang dari awal
+        if (!warned) {
+            warnTimer = setTimeout(showWarn, IDLE_MS - WARN_MS);
+        }
+        // Selalu perpanjang timer logout
+        idleTimer = setTimeout(doLogout, warned ? WARN_MS : IDLE_MS);
     }
 
-    // Ekspor reset agar warning banner bisa pakai
-    window._idleReset = reset;
+    // Dipanggil tombol "Tetap masuk" — reset penuh termasuk sembunyikan warning
+    function resetFull() {
+        hideWarn();
+        clearTimeout(idleTimer);
+        clearTimeout(warnTimer);
+        warnTimer = setTimeout(showWarn, IDLE_MS - WARN_MS);
+        idleTimer = setTimeout(doLogout, IDLE_MS);
+        ping(); // extend session di server juga
+    }
+
+    // Ekspor agar tombol "Tetap masuk" bisa pakai
+    window._idleReset = resetFull;
 
     // Mulai ping berkala
     pingInterval = setInterval(ping, PING_MS);
 
-    // Event activity
+    // Event activity — hanya reset countdown, tidak ganggu warning
     ['click', 'keydown', 'mousemove', 'scroll', 'touchstart'].forEach(ev =>
         window.addEventListener(ev, reset, { passive: true }));
 
-    reset(); // mulai timer pertama kali
+    resetFull(); // mulai timer pertama kali
 })();
 </script>
 @endauth

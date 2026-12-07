@@ -40,6 +40,15 @@ Route::middleware('guest')->group(function () {
 
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout')->middleware('auth');
 
+// Auto-logout via GET — dipakai JS saat session idle timeout.
+// Tidak butuh CSRF karena dipanggil via redirect browser, bukan form POST.
+Route::get('/logout/expired', function () {
+    Auth::logout();
+    request()->session()->invalidate();
+    request()->session()->regenerateToken();
+    return redirect()->route('login')->with('expired', true);
+})->name('logout.expired')->middleware('web');
+
 // Session ping — extend session saat user masih aktif
 Route::post('/session/ping', function () {
     if (auth()->check()) {
