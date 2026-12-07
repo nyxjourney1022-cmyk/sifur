@@ -1,0 +1,14 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "RAG File Classifier",
+      "trigger": "PostFileSave",
+      "matcher": "rag[\\\\/][^_\\.][^\\/\\\\]*\\.md$",
+      "action": {
+        "type": "agent",
+        "prompt": "File RAG baru disimpan di folder `rag/`. Tugasmu:\n\n1. Baca nama file yang baru disimpan\n2. Klasifikasikan berdasarkan nama file menggunakan aturan di `app/Services/RagLoader.php` (lihat `$categoryMap`)\n3. Baca isi file tersebut\n4. Pastikan format file sudah sesuai — file RAG yang baik:\n   - Punya heading `#` di baris pertama sebagai judul\n   - Konten terstruktur dan jelas\n   - Tidak ada informasi sensitif (password, API key, data pribadi)\n5. Jika nama file tidak cocok dengan kategori manapun di `$categoryMap`, sarankan nama file yang lebih tepat\n6. Tampilkan ringkasan singkat: nama file → kategori yang akan digunakan AI, dan apakah format sudah baik\n\nJangan ubah isi file kecuali ada masalah serius (seperti API key terekspos). Cukup berikan feedback ke user."
+      }
+    }
+  ]
+}

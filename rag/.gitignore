@@ -1,0 +1,6 @@
+# File draft (diawali _) tidak di-track
+_*.md
+
+# File dengan data sensitif tidak di-track
+*-private.md
+*-secret.md

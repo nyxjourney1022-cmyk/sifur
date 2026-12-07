@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Barang;
 use App\Models\Furniture;
+use App\Services\RagLoader;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
 
@@ -102,6 +103,9 @@ class ChatController extends Controller
         $s   = $this->storeInfo();
         $msg = $request->message;
 
+        // ── Load RAG context ─────────────────────────────────────────
+        $ragContext = (new RagLoader())->load();
+
         // Deteksi apakah user minta rekomendasi produk
         $isRekomendasi = $this->isRekomendasiRequest($msg);
 
@@ -144,7 +148,7 @@ Kamu paham mendalam tentang furniture kayu — jenis kayu (jati, mahoni, trembes
 - Bahasa Indonesia yang ramah dan natural
 - Jawaban singkat, to the point, maksimal 3-4 kalimat
 - Jangan menjawab hal di luar topik furniture dan toko
-- Jika tidak tahu → jujur dan sarankan hubungi via WA{$produkContext}
+- Jika tidak tahu → jujur dan sarankan hubungi via WA{$produkContext}{$ragContext}
 PROMPT;
 
         $messages = [['role' => 'system', 'content' => $system]];
