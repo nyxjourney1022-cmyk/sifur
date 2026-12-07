@@ -12,6 +12,7 @@ class User extends Authenticatable
 
     protected $fillable = [
         'name', 'email', 'password', 'google_id', 'avatar', 'phone',
+        'email_verified_at', 'email_otp', 'email_otp_expires_at', 'email_otp_attempts',
     ];
 
     public function addresses()
@@ -49,6 +50,25 @@ class User extends Authenticatable
         return $this->cart ?? $this->cart()->create();
     }
 
+    public function isEmailVerified(): bool
+    {
+        return !is_null($this->email_verified_at);
+    }
+
+    /**
+     * Generate OTP baru, simpan ke DB, return kode plain-text.
+     */
+    public function generateEmailOtp(): string
+    {
+        $otp = str_pad(random_int(0, 999999), 6, '0', STR_PAD_LEFT);
+        $this->update([
+            'email_otp'            => $otp,          // simpan plain — hanya valid 10 menit
+            'email_otp_expires_at' => now()->addMinutes(10),
+            'email_otp_attempts'   => 0,
+        ]);
+        return $otp;
+    }
+
     /**
      * The attributes that should be hidden for serialization.
      *
@@ -67,8 +87,9 @@ class User extends Authenticatable
     protected function casts(): array
     {
         return [
-            'email_verified_at' => 'datetime',
-            'password' => 'hashed',
+            'email_verified_at'    => 'datetime',
+            'email_otp_expires_at' => 'datetime',
+            'password'             => 'hashed',
         ];
     }
 }

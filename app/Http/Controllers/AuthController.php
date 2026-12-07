@@ -2,10 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Mail\VerifyEmailOtp;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 use Laravel\Socialite\Facades\Socialite;
 
@@ -14,6 +16,13 @@ class AuthController extends Controller
     private function storeName(): string
     {
         return \App\Models\Furniture::value('nama_toko') ?? config('app.name');
+    }
+
+    // ── Helper: kirim OTP verifikasi email ───────────────────
+    private function sendVerificationOtp(User $user): void
+    {
+        $otp = $user->generateEmailOtp();
+        Mail::to($user->email)->send(new VerifyEmailOtp($user, $otp, $this->storeName()));
     }
 
     // ── Register ─────────────────────────────────────────────
@@ -34,12 +43,17 @@ class AuthController extends Controller
             'name'     => $data['name'],
             'email'    => $data['email'],
             'password' => Hash::make($data['password']),
+            // email_verified_at sengaja NULL — belum verified
         ]);
 
+        // Login dulu agar session ada, tapi akses dibatasi middleware
         Auth::login($user);
 
-        return redirect()->intended(route('home'))
-            ->with('success', 'Akun berhasil dibuat. Selamat berbelanja!');
+        // Kirim OTP verifikasi
+        $this->sendVerificationOtp($user);
+
+        return redirect()->route('verify.email')
+            ->with('success', 'Akun berhasil dibuat! Cek email kamu untuk kode verifikasi.');
     }
 
     // ── Login ─────────────────────────────────────────────────
@@ -57,6 +71,18 @@ class AuthController extends Controller
 
         if (Auth::attempt($credentials, $request->boolean('remember'))) {
             $request->session()->regenerate();
+
+            // Kalau belum verified, arahkan ke halaman verifikasi
+            if (!auth()->user()->isEmailVerified()) {
+                // Kirim ulang OTP kalau sudah expired
+                $user = auth()->user();
+                if (!$user->email_otp_expires_at || now()->gt($user->email_otp_expires_at)) {
+                    $this->sendVerificationOtp($user);
+                }
+                return redirect()->route('verify.email')
+                    ->with('info', 'Silakan verifikasi email kamu terlebih dahulu.');
+            }
+
             return redirect()->intended(route('home'))
                 ->with('success', 'Selamat datang kembali!');
         }
@@ -88,6 +114,10 @@ class AuthController extends Controller
                 ->withErrors(['email' => 'Login Google gagal. Silakan coba lagi.']);
         }
 
+        $isNewUser = !User::where('google_id', $googleUser->getId())
+                          ->orWhere('email', $googleUser->getEmail())
+                          ->exists();
+
         $user = User::updateOrCreate(
             ['google_id' => $googleUser->getId()],
             [
@@ -99,29 +129,113 @@ class AuthController extends Controller
 
         Auth::login($user, true);
 
+        // Google sudah verifikasi email mereka sendiri — langsung verified
+        if (!$user->isEmailVerified()) {
+            $user->update(['email_verified_at' => now()]);
+        }
+
         return redirect()->intended(route('home'))
-            ->with('success', 'Login berhasil!');
+            ->with('success', $isNewUser ? 'Akun berhasil dibuat!' : 'Selamat datang kembali!');
+    }
+
+    // ── Verifikasi Email ──────────────────────────────────────
+    public function showVerifyEmail()
+    {
+        // Kalau sudah verified, tidak perlu di sini
+        if (auth()->check() && auth()->user()->isEmailVerified()) {
+            return redirect()->route('home');
+        }
+
+        return view('auth.verify-email', [
+            'store_name' => $this->storeName(),
+            'email'      => auth()->check() ? auth()->user()->email : '',
+        ]);
+    }
+
+    public function verifyEmail(Request $request)
+    {
+        $request->validate([
+            'otp' => 'required|string|digits:6',
+        ]);
+
+        $user = auth()->user();
+        if (!$user) {
+            return redirect()->route('login');
+        }
+
+        // Sudah verified
+        if ($user->isEmailVerified()) {
+            return redirect()->route('home');
+        }
+
+        $maxAttempts = 5;
+        $attempts    = (int) $user->email_otp_attempts;
+
+        // Terlalu banyak percobaan
+        if ($attempts >= $maxAttempts) {
+            Auth::logout();
+            $request->session()->invalidate();
+            return redirect()->route('register')
+                ->withErrors(['otp' => 'Terlalu banyak percobaan. Silakan daftar ulang.']);
+        }
+
+        // OTP expired
+        if (!$user->email_otp_expires_at || now()->gt($user->email_otp_expires_at)) {
+            return back()->withErrors(['otp' => 'Kode sudah kedaluwarsa. Minta kode baru di bawah.']);
+        }
+
+        // OTP salah
+        if ($request->otp !== $user->email_otp) {
+            $user->increment('email_otp_attempts');
+            $sisa = $maxAttempts - $attempts - 1;
+            return back()->withErrors(['otp' => "Kode salah. Sisa percobaan: {$sisa}."]);
+        }
+
+        // ✅ Verifikasi berhasil
+        $user->update([
+            'email_verified_at'    => now(),
+            'email_otp'            => null,
+            'email_otp_expires_at' => null,
+            'email_otp_attempts'   => 0,
+        ]);
+
+        return redirect()->route('home')
+            ->with('success', 'Email berhasil diverifikasi. Selamat berbelanja!');
+    }
+
+    public function resendOtp(Request $request)
+    {
+        $user = auth()->user();
+        if (!$user || $user->isEmailVerified()) {
+            return redirect()->route('home');
+        }
+
+        // Rate limit: tunggu 1 menit sebelum kirim ulang
+        if ($user->email_otp_expires_at && now()->lt($user->email_otp_expires_at->subMinutes(9))) {
+            return back()->withErrors(['otp' => 'Tunggu 1 menit sebelum meminta kode baru.']);
+        }
+
+        $this->sendVerificationOtp($user);
+
+        return back()->with('success', 'Kode baru telah dikirim ke ' . $user->email);
     }
 
     // ══════════════════════════════════════════════════════════
-    // LUPA PASSWORD — OTP SESSION BASED (tidak butuh email SMTP)
-    // Alur: input email → dapat kode OTP → input OTP + password baru
+    // LUPA PASSWORD — OTP SESSION BASED
     // ══════════════════════════════════════════════════════════
 
     private const OTP_SESSION_KEY    = 'pwd_reset_otp';
     private const OTP_EMAIL_KEY      = 'pwd_reset_email';
     private const OTP_EXPIRES_KEY    = 'pwd_reset_expires';
     private const OTP_ATTEMPTS_KEY   = 'pwd_reset_attempts';
-    private const OTP_TTL_MINUTES    = 10;   // kode expired setelah 10 menit
-    private const OTP_MAX_ATTEMPTS   = 5;    // maksimal 5 kali salah
+    private const OTP_TTL_MINUTES    = 10;
+    private const OTP_MAX_ATTEMPTS   = 5;
 
-    // ── Langkah 1: Form input email ───────────────────────────
     public function showForgotPassword()
     {
         return view('auth.forgot-password', ['store_name' => $this->storeName()]);
     }
 
-    // ── Langkah 2: Generate OTP & tampilkan halaman kode ─────
     public function sendOtp(Request $request)
     {
         $request->validate(['email' => 'required|email']);
@@ -129,11 +243,8 @@ class AuthController extends Controller
         $email = $request->input('email');
         $user  = User::where('email', $email)->first();
 
-        // Selalu lanjutkan ke halaman OTP meski email tidak ditemukan
-        // (security: tidak bocorkan apakah email terdaftar atau tidak)
         $otp = str_pad(random_int(0, 999999), 6, '0', STR_PAD_LEFT);
 
-        // Simpan OTP di session (hanya berlaku jika email terdaftar)
         if ($user) {
             session([
                 self::OTP_SESSION_KEY  => Hash::make($otp),
@@ -146,32 +257,25 @@ class AuthController extends Controller
         return redirect()->route('password.otp')
             ->with([
                 'otp_email'  => $email,
-                'otp_code'   => $user ? $otp : null, // null = email tidak terdaftar
+                'otp_code'   => $user ? $otp : null,
                 'user_found' => (bool) $user,
             ]);
     }
 
-    // ── Langkah 3: Form input kode OTP ───────────────────────
     public function showOtpForm(Request $request)
     {
-        // Harus datang dari sendOtp (ada flash data)
-        if (!session()->has('otp_email') && !$request->session()->has('_flash')) {
-            // Cek apakah ada flash dari redirect
-        }
-
         $email     = session('otp_email',  old('otp_email', ''));
-        $otpCode   = session('otp_code');   // hanya ada sesaat setelah generate
+        $otpCode   = session('otp_code');
         $userFound = session('user_found', true);
 
         return view('auth.otp', [
             'store_name' => $this->storeName(),
             'email'      => $email,
-            'otp_code'   => $otpCode,   // ditampilkan di halaman sebagai simulasi
+            'otp_code'   => $otpCode,
             'user_found' => $userFound,
         ]);
     }
 
-    // ── Langkah 4: Verifikasi OTP + set password baru ────────
     public function verifyOtp(Request $request)
     {
         $request->validate([
@@ -187,44 +291,32 @@ class AuthController extends Controller
         $expires     = session(self::OTP_EXPIRES_KEY);
         $attempts    = (int) session(self::OTP_ATTEMPTS_KEY, 0);
 
-        // Validasi: session harus ada
         if (!$storedHash || !$storedEmail || !$expires) {
             return back()->withErrors(['otp' => 'Sesi kode OTP tidak valid. Silakan minta kode baru.'])->withInput();
         }
-
-        // Validasi: email harus cocok
         if ($storedEmail !== $email) {
             return back()->withErrors(['otp' => 'Email tidak sesuai dengan kode OTP.'])->withInput();
         }
-
-        // Validasi: belum expired
         if (now()->timestamp > $expires) {
             session()->forget([self::OTP_SESSION_KEY, self::OTP_EMAIL_KEY, self::OTP_EXPIRES_KEY, self::OTP_ATTEMPTS_KEY]);
             return back()->withErrors(['otp' => 'Kode OTP sudah kedaluwarsa. Silakan minta kode baru.'])->withInput();
         }
-
-        // Validasi: belum melebihi batas percobaan
         if ($attempts >= self::OTP_MAX_ATTEMPTS) {
             session()->forget([self::OTP_SESSION_KEY, self::OTP_EMAIL_KEY, self::OTP_EXPIRES_KEY, self::OTP_ATTEMPTS_KEY]);
             return back()->withErrors(['otp' => 'Terlalu banyak percobaan. Silakan minta kode baru.'])->withInput();
         }
-
-        // Validasi: kode benar
         if (!Hash::check($inputOtp, $storedHash)) {
             session([self::OTP_ATTEMPTS_KEY => $attempts + 1]);
             $sisa = self::OTP_MAX_ATTEMPTS - $attempts - 1;
             return back()->withErrors(['otp' => "Kode OTP salah. Sisa percobaan: {$sisa}."])->withInput();
         }
 
-        // ✅ OTP benar — reset password
         $user = User::where('email', $email)->first();
         if (!$user) {
             return back()->withErrors(['otp' => 'Akun tidak ditemukan.'])->withInput();
         }
 
         $user->forceFill(['password' => Hash::make($request->input('password'))])->save();
-
-        // Bersihkan session OTP
         session()->forget([self::OTP_SESSION_KEY, self::OTP_EMAIL_KEY, self::OTP_EXPIRES_KEY, self::OTP_ATTEMPTS_KEY]);
 
         return redirect()->route('login')

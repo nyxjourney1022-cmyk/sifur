@@ -13,8 +13,11 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware) {
         $middleware->alias([
-            'admin' => \App\Http\Middleware\AdminMiddleware::class,
+            'admin'          => \App\Http\Middleware\AdminMiddleware::class,
+            'email.verified' => \App\Http\Middleware\EnsureEmailIsVerified::class,
         ]);
+        // Terapkan ke semua request web yang sudah login
+        $middleware->appendToGroup('web', \App\Http\Middleware\EnsureEmailIsVerified::class);
     })
     ->withExceptions(function (Exceptions $exceptions) {
         //

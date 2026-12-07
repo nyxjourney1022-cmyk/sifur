@@ -40,14 +40,20 @@ Route::middleware('guest')->group(function () {
 
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout')->middleware('auth');
 
-// Auto-logout via GET — dipakai JS saat session idle timeout.
-// Tidak butuh CSRF karena dipanggil via redirect browser, bukan form POST.
+// Auto-logout via GET — dipakai JS saat session idle timeout
 Route::get('/logout/expired', function () {
     Auth::logout();
     request()->session()->invalidate();
     request()->session()->regenerateToken();
     return redirect()->route('login')->with('expired', true);
 })->name('logout.expired')->middleware('web');
+
+// ── Verifikasi Email ──────────────────────────────────────────
+Route::middleware('auth')->group(function () {
+    Route::get('/email/verify',        [AuthController::class, 'showVerifyEmail'])->name('verify.email');
+    Route::post('/email/verify',       [AuthController::class, 'verifyEmail'])->name('verify.email.submit');
+    Route::post('/email/verify/resend',[AuthController::class, 'resendOtp'])->name('verify.email.resend');
+});
 
 // Session ping — extend session saat user masih aktif
 Route::post('/session/ping', function () {
