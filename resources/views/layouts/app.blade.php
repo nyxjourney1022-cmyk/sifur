@@ -495,9 +495,6 @@ document.addEventListener('DOMContentLoaded', async () => {
             </button>
         </div>
 
-        {{-- Quota bar --}}
-        <div id="cs-quota-bar" class="hidden px-4 pt-3 pb-1 shrink-0"></div>
-
         {{-- Messages --}}
         <div id="cs-messages" class="flex-1 overflow-y-auto scroll-y px-4 py-4 space-y-3 bg-cream/40"
              style="min-height: 280px; max-height: 340px;">
@@ -556,21 +553,13 @@ document.addEventListener('DOMContentLoaded', async () => {
 
 <script>
 const CSWidget = {
-    history:   [],
-    isOpen:    false,
-    isTyping:  false,
-    // Kuota — diisi saat widget pertama dibuka via /chat/quota
-    quota: {
-        used:      0,
-        limit:     {{ auth()->check() ? 20 : 5 }},
-        remaining: {{ auth()->check() ? 20 : 5 }},
-        is_guest:  {{ auth()->check() ? 'false' : 'true' }},
-        loaded:    false,
-    },
+    history:  [],
+    isOpen:   false,
+    isTyping: false,
+    waUrl:    null,
 
-    toggle() {
-        this.isOpen ? this.close() : this.open();
-    },
+    toggle() { this.isOpen ? this.close() : this.open(); },
+
     open() {
         this.isOpen = true;
         document.getElementById('cs-window').classList.remove('hidden');
@@ -580,86 +569,14 @@ const CSWidget = {
         document.getElementById('cs-unread').classList.add('hidden');
         setTimeout(() => document.getElementById('cs-input')?.focus(), 100);
         this.scrollBottom();
-        // Ambil status kuota dari server saat pertama buka
-        if (!this.quota.loaded) this.loadQuota();
     },
+
     close() {
         this.isOpen = false;
         document.getElementById('cs-window').classList.add('hidden');
         document.getElementById('cs-window').classList.remove('flex');
         document.getElementById('cs-icon-open').classList.remove('hidden');
         document.getElementById('cs-icon-close').classList.add('hidden');
-    },
-
-    async loadQuota() {
-        try {
-            const res  = await fetch('/chat/quota', { headers: { 'Accept': 'application/json' } });
-            const data = await res.json();
-            this.quota = { ...data, loaded: true };
-            this.renderQuotaBar();
-            if (data.remaining <= 0) this.showQuotaBlocked();
-        } catch(e) {}
-    },
-
-    renderQuotaBar() {
-        const bar = document.getElementById('cs-quota-bar');
-        if (!bar) return;
-        const { used, limit, remaining, is_guest } = this.quota;
-        const pct  = Math.round((used / limit) * 100);
-        const color = remaining <= 1 ? 'bg-red-400' : remaining <= 2 ? 'bg-amber-400' : 'bg-green-400';
-
-        bar.innerHTML = `
-            <div class="flex items-center justify-between mb-1">
-                <span class="text-[10px] text-muted">
-                    ${is_guest ? 'Sisa pertanyaan gratis' : 'Sisa pertanyaan'}
-                </span>
-                <span class="text-[10px] font-semibold ${remaining <= 1 ? 'text-red-500' : 'text-muted'}">
-                    ${remaining}/${limit}
-                </span>
-            </div>
-            <div class="w-full h-1 bg-sand rounded-full overflow-hidden">
-                <div class="${color} h-full rounded-full transition-all duration-500" style="width:${pct}%"></div>
-            </div>
-            ${is_guest && remaining <= 2 && remaining > 0
-                ? `<p class="text-[10px] text-amber-600 mt-1">
-                       <a href="/login" class="underline font-semibold">Login</a> untuk mendapatkan 20 pertanyaan.
-                   </p>`
-                : ''}`;
-        bar.classList.remove('hidden');
-    },
-
-    showQuotaBlocked() {
-        // Nonaktifkan input
-        const input  = document.getElementById('cs-input');
-        const sendBtn = document.querySelector('#cs-widget button[onclick="CSWidget.send()"]');
-        if (input)   { input.disabled = true; input.placeholder = 'Kuota habis...'; }
-        if (sendBtn) sendBtn.disabled = true;
-
-        // Tampilkan banner di area messages
-        const existing = document.getElementById('cs-quota-blocked');
-        if (existing) return;
-
-        const msgs = document.getElementById('cs-messages');
-        const div  = document.createElement('div');
-        div.id = 'cs-quota-blocked';
-        div.className = 'mx-1 my-2 bg-amber-50 border border-amber-200 rounded-2xl px-4 py-3 text-center';
-        div.innerHTML = this.quota.is_guest
-            ? `<p class="text-xs font-semibold text-amber-800 mb-1">Kuota gratis habis (${this.quota.limit} pertanyaan)</p>
-               <p class="text-xs text-amber-700 mb-3">Login untuk mendapatkan 20 pertanyaan.</p>
-               <div class="flex gap-2 justify-center">
-                   <a href="/login"
-                      class="text-xs font-semibold bg-wood text-white px-4 py-1.5 rounded-full hover:bg-wood-dark transition-colors">
-                       Masuk
-                   </a>
-                   <a href="/register"
-                      class="text-xs font-semibold border border-wood text-wood px-4 py-1.5 rounded-full hover:bg-wood/5 transition-colors">
-                       Daftar
-                   </a>
-               </div>`
-            : `<p class="text-xs font-semibold text-amber-800 mb-1">Kuota chat habis (${this.quota.limit} pertanyaan)</p>
-               <p class="text-xs text-amber-700">Silakan hubungi kami via WhatsApp untuk bantuan lebih lanjut.</p>`;
-        msgs.appendChild(div);
-        this.scrollBottom();
     },
 
     scrollBottom() {
@@ -711,23 +628,52 @@ const CSWidget = {
         document.getElementById('cs-typing')?.remove();
     },
 
+    // Tampil tombol lanjut ke WA saat kuota habis
+    showQuotaBlocked(waUrl) {
+        const existing = document.getElementById('cs-quota-blocked');
+        if (existing) return;
+
+        // Nonaktifkan input
+        const input   = document.getElementById('cs-input');
+        const sendBtn = document.querySelector('#cs-widget button[onclick="CSWidget.send()"]');
+        if (input)   { input.disabled = true; input.placeholder = 'Chat tidak tersedia...'; }
+        if (sendBtn) sendBtn.disabled = true;
+
+        const msgs = document.getElementById('cs-messages');
+        const div  = document.createElement('div');
+        div.id = 'cs-quota-blocked';
+        div.className = 'mx-1 my-3 bg-wood/5 border border-wood/20 rounded-2xl px-4 py-4 text-center';
+
+        const waHref = waUrl
+            ? `https://wa.me/${waUrl.replace(/\D/g, '')}?text=${encodeURIComponent('Halo, saya ingin bertanya lebih lanjut tentang produk furniture.')}`
+            : '#';
+
+        div.innerHTML = `
+            <svg class="w-8 h-8 text-wood mx-auto mb-2" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"/>
+            </svg>
+            <p class="text-sm font-semibold text-ink mb-1">Masih ada pertanyaan?</p>
+            <p class="text-xs text-muted mb-3">Lanjutkan obrolan langsung via WhatsApp.</p>
+            <a href="${waHref}" target="_blank" rel="noopener noreferrer"
+               class="inline-flex items-center gap-2 bg-[#25D366] hover:bg-[#1ebe5d] text-white text-xs font-semibold px-5 py-2.5 rounded-full transition-colors">
+                <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+                    <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51a12.8 12.8 0 00-.57-.01c-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/>
+                </svg>
+                Lanjut di WhatsApp
+            </a>`;
+        msgs.appendChild(div);
+        this.scrollBottom();
+    },
+
     async send() {
         const input = document.getElementById('cs-input');
         const msg   = input?.value?.trim();
         if (!msg || this.isTyping) return;
 
-        // Blok di frontend jika kuota habis (defense in depth)
-        if (this.quota.loaded && this.quota.remaining <= 0) {
-            this.showQuotaBlocked();
-            return;
-        }
-
         input.value = '';
         this.isTyping = true;
 
-        // Sembunyikan suggestions setelah kirim pertama
         document.getElementById('cs-suggestions')?.classList.add('hidden');
-
         this.addBubble('user', msg);
         this.addTyping();
 
@@ -738,34 +684,21 @@ const CSWidget = {
                 body:    JSON.stringify({ message: msg, history: this.history }),
             });
             const data = await res.json();
-
             this.removeTyping();
 
-            // Kuota habis (server-side 429)
+            // Kuota habis
             if (!data.success && data.quota_exceeded) {
-                this.quota.remaining = 0;
-                this.quota.used      = this.quota.limit;
-                this.renderQuotaBar();
-                this.showQuotaBlocked();
+                this.showQuotaBlocked(data.whatsapp);
                 return;
             }
 
             const reply = data.success ? data.reply : (data.message ?? 'Maaf, terjadi kesalahan.');
             this.addBubble('assistant', reply);
 
-            // Update kuota dari response
-            if (data.success && data.quota) {
-                this.quota = { ...data.quota, loaded: true };
-                this.renderQuotaBar();
-                if (this.quota.remaining <= 0) this.showQuotaBlocked();
-            }
-
-            // Kalau ada produk rekomendasi, tampilkan card-nya
             if (data.success && data.produk?.length) {
                 this.addProdukCards(data.produk);
             }
 
-            // Simpan ke history — maksimal 6 pesan terakhir (3 pasang)
             this.history.push({ role: 'user', content: msg });
             this.history.push({ role: 'assistant', content: reply });
             if (this.history.length > 6) this.history = this.history.slice(-6);
@@ -775,7 +708,7 @@ const CSWidget = {
             this.addBubble('assistant', 'Koneksi gagal. Silakan coba lagi.');
         } finally {
             this.isTyping = false;
-            if (this.quota.remaining > 0) input?.focus();
+            input?.focus();
         }
     },
 
@@ -808,11 +741,9 @@ const CSWidget = {
     },
 };
 
-// Tampilkan unread dot setelah 3 detik kalau belum dibuka
+// Unread dot setelah 3 detik
 setTimeout(() => {
-    if (!CSWidget.isOpen) {
-        document.getElementById('cs-unread')?.classList.remove('hidden');
-    }
+    if (!CSWidget.isOpen) document.getElementById('cs-unread')?.classList.remove('hidden');
 }, 3000);
 </script>
 

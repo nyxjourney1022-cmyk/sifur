@@ -48,16 +48,17 @@ class ChatController extends Controller
     }
 
     // ── Batas kuota chat ─────────────────────────────────────────────
-    // Guest   : 5  pertanyaan (disimpan di session)
-    // Auth    : 20 pertanyaan (disimpan di session per user)
+    // Guest   : 5  pertanyaan per hari
+    // Auth    : 20 pertanyaan per hari
+    // Reset otomatis setiap 1 hari via cache TTL
     private const QUOTA_GUEST = 5;
     private const QUOTA_AUTH  = 20;
 
     private function quotaKey(): string
     {
         return auth()->check()
-            ? 'chat_count_user_' . auth()->id()
-            : 'chat_count_guest';
+            ? 'chat_quota_user_' . auth()->id() . '_' . now()->format('Y-m-d')
+            : 'chat_quota_guest_' . request()->ip() . '_' . now()->format('Y-m-d');
     }
 
     private function getQuotaLimit(): int
@@ -67,13 +68,15 @@ class ChatController extends Controller
 
     private function getUsedCount(): int
     {
-        return (int) session($this->quotaKey(), 0);
+        return (int) \Cache::get($this->quotaKey(), 0);
     }
 
     private function incrementCount(): void
     {
         $key = $this->quotaKey();
-        session([$key => $this->getUsedCount() + 1]);
+        // TTL sampai tengah malam hari ini
+        $ttl = now()->secondsUntilEndOfDay();
+        \Cache::put($key, $this->getUsedCount() + 1, $ttl);
     }
 
     // ── CS Chat ──────────────────────────────────────────────────────
@@ -90,12 +93,9 @@ class ChatController extends Controller
 
         if ($used >= $limit) {
             return response()->json([
-                'success'       => false,
+                'success'        => false,
                 'quota_exceeded' => true,
-                'is_guest'      => !auth()->check(),
-                'message'       => auth()->check()
-                    ? 'Kuota chat Anda telah habis (20 pertanyaan).'
-                    : 'Kuota chat gratis Anda telah habis. Silakan login untuk melanjutkan.',
+                'whatsapp'       => $this->storeInfo()['whatsapp'],
             ], 429);
         }
 
@@ -165,8 +165,6 @@ PROMPT;
 
         // Increment kuota setelah jawaban berhasil
         $this->incrementCount();
-        $usedAfter    = $this->getUsedCount();
-        $remaining    = max(0, $limit - $usedAfter);
 
         // Kalau rekomendasi, cari produk yang disebutkan AI untuk jadi card
         if ($isRekomendasi) {
@@ -195,29 +193,9 @@ PROMPT;
         }
 
         return response()->json([
-            'success'   => true,
-            'reply'     => $reply,
-            'produk'    => $produkHighlight,
-            'quota'     => [
-                'used'      => $usedAfter,
-                'limit'     => $limit,
-                'remaining' => $remaining,
-                'is_guest'  => !auth()->check(),
-            ],
-        ]);
-    }
-
-    // ── Status kuota (dipanggil saat widget dibuka) ──────────────────
-    public function quotaStatus(): \Illuminate\Http\JsonResponse
-    {
-        $used  = $this->getUsedCount();
-        $limit = $this->getQuotaLimit();
-
-        return response()->json([
-            'used'      => $used,
-            'limit'     => $limit,
-            'remaining' => max(0, $limit - $used),
-            'is_guest'  => !auth()->check(),
+            'success' => true,
+            'reply'   => $reply,
+            'produk'  => $produkHighlight,
         ]);
     }
 
