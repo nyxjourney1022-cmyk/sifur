@@ -16,6 +16,11 @@
     @stack('styles')
 </head>
 <body class="bg-cream text-ink antialiased">
+{{-- LOADING SCREEN SIFUR --}}
+<div id="sifur-loading">
+    <div class="sifur-loader"></div>
+    <p class="sifur-loading-text">Memuat SIFUR...</p>
+</div>
 
 {{-- ══ NAVBAR ══════════════════════════════════════════════ --}}
 <header class="fixed top-0 left-0 right-0 z-50 bg-cream/80 backdrop-blur-md border-b border-sand">
