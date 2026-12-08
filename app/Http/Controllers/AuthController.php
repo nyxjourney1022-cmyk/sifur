@@ -118,20 +118,43 @@ class AuthController extends Controller
                           ->orWhere('email', $googleUser->getEmail())
                           ->exists();
 
-        $user = User::updateOrCreate(
-            ['google_id' => $googleUser->getId()],
-            [
-                'name'   => $googleUser->getName(),
-                'email'  => $googleUser->getEmail(),
-                'avatar' => $googleUser->getAvatar(),
-            ]
-        );
+        // Cari dulu by google_id, fallback by email (akun lama yang belum punya google_id)
+        $user = User::where('google_id', $googleUser->getId())
+                    ->orWhere('email', $googleUser->getEmail())
+                    ->first();
+
+        if ($user) {
+            // Update data Google, dan verified kalau belum
+            $updates = [
+                'google_id' => $googleUser->getId(),
+                'avatar'    => $googleUser->getAvatar(),
+            ];
+            if (!$user->isEmailVerified()) {
+                $updates['email_verified_at'] = now();
+            }
+            $user->update($updates);
+        } else {
+            // User baru via Google — password random karena tidak dipakai
+            $user = User::create([
+                'name'             => $googleUser->getName(),
+                'email'            => $googleUser->getEmail(),
+                'google_id'        => $googleUser->getId(),
+                'avatar'           => $googleUser->getAvatar(),
+                'password'         => \Illuminate\Support\Str::random(32),
+                // Google sudah verifikasi email → langsung verified
+                'email_verified_at' => now(),
+            ]);
+        }
 
         Auth::login($user, true);
 
-        // Google sudah verifikasi email mereka sendiri — langsung verified
+        // Refresh dari DB supaya middleware baca data terbaru
+        $user = $user->fresh();
+
+        // Akun lama yang belum verified (misalnya daftar manual dulu) → verified sekarang
         if (!$user->isEmailVerified()) {
             $user->update(['email_verified_at' => now()]);
+            Auth::setUser($user->fresh()); // update user di session
         }
 
         return redirect()->intended(route('home'))

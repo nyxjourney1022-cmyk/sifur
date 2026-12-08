@@ -10,12 +10,17 @@ class EnsureEmailIsVerified
 {
     public function handle(Request $request, Closure $next): Response
     {
-        if (!$request->user()) {
+        $user = $request->user();
+
+        if (!$user) {
             return $next($request);
         }
 
+        // Refresh dari DB untuk dapat data terkini (penting setelah Google OAuth)
+        $verified = $user->email_verified_at !== null;
+
         // Sudah verified — lanjut
-        if ($request->user()->isEmailVerified()) {
+        if ($verified) {
             return $next($request);
         }
 
