@@ -27,9 +27,11 @@ class barangController extends Controller
             'kategori'    => 'required|string|max:255',
             'stok_barang' => 'required|integer|min:0',   
             'harga'       => 'required|numeric|min:1',
-            'kayu_id'     => 'required|integer|exists:kayus,id', 
+            'jenis_kayu'  => 'required|string|max:255',
             'gambar'      => 'nullable|image|mimes:jpeg,png,jpg,webp|max:2048',
         ]);
+
+        $kayu = Kayu::firstOrCreate(['jenis_kayu' => $validate['jenis_kayu']]);
 
         $pathGambar = null;
         if ($request->hasFile('gambar')) {
@@ -41,7 +43,7 @@ class barangController extends Controller
             'kategori'    => $validate['kategori'],
             'stok_barang' => $validate['stok_barang'],
             'harga'       => $validate['harga'],
-            'kayu_id'     => $validate['kayu_id'],  
+            'kayu_id'     => $kayu->id,
             'gambar'      => $pathGambar,
         ]);
 
