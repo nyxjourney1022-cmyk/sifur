@@ -98,6 +98,28 @@
 
             {{-- Catatan --}}
             <div class="bg-white rounded-3xl p-6">
+                <h2 class="font-semibold text-ink mb-3">Metode Pengiriman</h2>
+                <div class="grid grid-cols-2 gap-3 mb-5">
+                    <label class="flex items-start gap-3 p-4 rounded-2xl border-2 cursor-pointer transition-colors border-wood bg-wood/5" id="lbl-noncod">
+                        <input type="radio" name="metode_pengiriman" value="non-cod" checked
+                               class="mt-0.5 accent-wood" onchange="updateMetode('non-cod')">
+                        <div>
+                            <p class="text-sm font-semibold text-ink">Transfer</p>
+                            <p class="text-xs text-muted mt-0.5">Berangkat Senin, bayar duluan</p>
+                        </div>
+                    </label>
+                    <label class="flex items-start gap-3 p-4 rounded-2xl border-2 cursor-pointer transition-colors border-sand hover:border-wood/40" id="lbl-cod">
+                        <input type="radio" name="metode_pengiriman" value="cod"
+                               class="mt-0.5 accent-wood" onchange="updateMetode('cod')">
+                        <div>
+                            <p class="text-sm font-semibold text-ink">COD</p>
+                            <p class="text-xs text-muted mt-0.5">Bayar saat barang tiba</p>
+                        </div>
+                    </label>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-3xl p-6">
                 <h2 class="font-semibold text-ink mb-3">Catatan (opsional)</h2>
                 <textarea id="f_catatan" rows="2" placeholder="Catatan untuk penjual..."
                           class="w-full bg-sand border-0 rounded-xl px-4 py-3 text-sm focus:ring-2 focus:ring-wood focus:outline-none resize-none"></textarea>
@@ -196,12 +218,25 @@ function toggleNewAddress() {
     }
 }
 
+function updateMetode(val) {
+    ['cod','noncod'].forEach(k => {
+        const el = document.getElementById('lbl-' + k);
+        if (!el) return;
+        el.classList.toggle('border-wood', (k === 'cod') === (val === 'cod'));
+        el.classList.toggle('bg-wood/5',  (k === 'cod') === (val === 'cod'));
+        el.classList.toggle('border-sand',(k === 'cod') !== (val === 'cod'));
+    });
+}
+
 async function submitCheckout() {
     const btn    = document.getElementById('btn-checkout');
     const errDiv = document.getElementById('checkout-error');
     errDiv.classList.add('hidden');
 
-    let payload = { catatan: document.getElementById('f_catatan')?.value ?? '' };
+    let payload = {
+        catatan:            document.getElementById('f_catatan')?.value ?? '',
+        metode_pengiriman:  document.querySelector('input[name="metode_pengiriman"]:checked')?.value ?? 'non-cod',
+    };
 
     if (!useNewAddress && selectedAddressId) {
         payload.address_id = selectedAddressId;

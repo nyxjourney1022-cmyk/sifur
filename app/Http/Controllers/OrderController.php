@@ -10,6 +10,8 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 
+// CheckoutController menyediakan helper static untuk jarak & estimasi pengiriman
+
 class OrderController extends Controller
 {
     // Ambil pelanggan_id berdasarkan user yang login
@@ -110,5 +112,64 @@ class OrderController extends Controller
             'success' => true,
             'message' => 'Pesanan berhasil dibatalkan.',
         ]);
+    }
+
+    // GET /pesanan/{id}/track
+    public function track(int $id)
+    {
+        $pelangganId = $this->getPelangganId();
+        if (!$pelangganId) return redirect()->route('pesanan');
+
+        $order = Reservasi::with('detailReservasis.barang')
+            ->where('pelanggan_id', $pelangganId)
+            ->findOrFail($id);
+
+        $whatsapp = HomeController::getWhatsapp();
+        return view('track-pesanan', compact('order', 'whatsapp'));
+    }
+
+    // POST /pesanan/{id}/pilih-metode
+    public function pilihMetode(Request $request, int $id)
+    {
+        $request->validate([
+            'metode_pengiriman' => 'required|in:cod,non-cod',
+            'tanggal_ambil'     => 'required_if:metode_pengiriman,cod|nullable|date',
+            'estimasi_hari'     => 'nullable|integer|min:1',
+        ]);
+
+        $pelangganId = $this->getPelangganId();
+        if (!$pelangganId) return redirect()->route('pesanan');
+
+        $order = Reservasi::where('pelanggan_id', $pelangganId)->findOrFail($id);
+
+        // Hitung jarak & tanggal kirim
+        $kota          = $order->kota_tujuan ?? '';
+        $jarakKm       = $kota ? CheckoutController::hitungJarakPublic($kota) : 400;
+        $estHari       = (int) ($request->estimasi_hari ?? $order->estimasi_hari ?? 7);
+        $estPengiriman = CheckoutController::hitungEstimasiHariPublic($jarakKm);
+
+        if ($request->metode_pengiriman === 'non-cod') {
+            $senin = now()->isMonday() && now()->hour < 12
+                ? now()->startOfDay()
+                : now()->next('Monday');
+            $tanggalKirim = $senin->toDateString();
+            $tanggalTiba  = $senin->copy()->addDays($estPengiriman)->toDateString();
+            $tanggalAmbil = null;
+        } else {
+            $tanggalKirim = now()->addDay()->toDateString();
+            $tanggalTiba  = now()->addDays(1 + $estPengiriman)->toDateString();
+            $tanggalAmbil = $request->tanggal_ambil;
+        }
+
+        $order->update([
+            'metode_pengiriman'     => $request->metode_pengiriman,
+            'jarak_km'              => $jarakKm,
+            'tanggal_kirim'         => $tanggalKirim,
+            'tanggal_estimasi_tiba' => $tanggalTiba,
+            'tanggal_ambil'         => $tanggalAmbil,
+        ]);
+
+        return redirect()->route('pesanan.track', $id)
+            ->with('success', 'Metode pengiriman berhasil dipilih!');
     }
 }

@@ -1,28 +1,89 @@
 @extends('admin.layout')
 @section('title', 'Reservasi')
 @section('content')
-<div class="flex flex-col sm:flex-row gap-3 mb-4">
-    <select id="fStatus" onchange="render()" class="px-3 py-2 rounded-lg border border-sand bg-white text-sm">
-        <option value="">Semua status</option>
-        @foreach(['Menunggu','Diproses','Selesai','Dibatalkan'] as $s)<option>{{ $s }}</option>@endforeach
-    </select>
-    <button onclick="openForm()" class="sm:ml-auto px-4 py-2 rounded-lg bg-wood hover:bg-wood-dark text-white text-sm font-medium">+ Tambah Reservasi</button>
-</div>
-<div class="bg-white rounded-xl border border-sand overflow-x-auto">
-    <table class="w-full text-sm min-w-[560px]">
-        <thead class="bg-sand/60 text-left"><tr>
-            <th class="p-3">Pelanggan</th><th class="p-3 hidden sm:table-cell">Tanggal</th><th class="p-3 hidden md:table-cell">Barang</th><th class="p-3">Status</th><th class="p-3"></th>
-        </tr></thead>
-        <tbody id="rows"><tr><td colspan="5" class="p-6 text-center text-muted">Memuat...</td></tr></tbody>
-    </table>
-</div>
-<div class="flex justify-center items-center gap-2 mt-4 text-sm">
-    <button id="prev" onclick="load(page-1)" class="px-3 py-1 rounded border border-sand bg-white disabled:opacity-40">‹</button>
-    <span id="pageInfo"></span>
-    <button id="next" onclick="load(page+1)" class="px-3 py-1 rounded border border-sand bg-white disabled:opacity-40">›</button>
+
+{{-- Tab switcher --}}
+<div class="flex gap-1 bg-sand rounded-xl p-1 mb-5 w-fit">
+    <button id="tab-pending" onclick="switchTab('pending')"
+            class="tab-btn px-5 py-2 rounded-lg text-sm font-medium transition-colors bg-white text-ink shadow-sm flex items-center gap-2">
+        Perlu Konfirmasi
+        <span id="badge-pending" class="hidden min-w-[20px] h-5 px-1.5 bg-amber-400 text-ink text-[11px] font-bold rounded-full flex items-center justify-center"></span>
+    </button>
+    <button id="tab-riwayat" onclick="switchTab('riwayat')"
+            class="tab-btn px-5 py-2 rounded-lg text-sm font-medium transition-colors text-muted">
+        Semua Riwayat
+    </button>
 </div>
 
-{{-- Detail pesanan --}}
+{{-- ══ PANEL PENDING ═══════════════════════════════════════════ --}}
+<div id="panel-pending">
+    <div class="bg-white rounded-xl border border-sand overflow-x-auto">
+        <table class="w-full text-sm min-w-[500px]">
+            <thead class="bg-sand/60 text-left">
+                <tr>
+                    <th class="p-3">Pelanggan</th>
+                    <th class="p-3 hidden sm:table-cell">Tanggal</th>
+                    <th class="p-3 hidden md:table-cell">Barang</th>
+                    <th class="p-3 text-right">Aksi</th>
+                </tr>
+            </thead>
+            <tbody id="rows-pending">
+                <tr><td colspan="4" class="p-6 text-center text-muted">Memuat...</td></tr>
+            </tbody>
+        </table>
+    </div>
+    <p id="empty-pending" class="hidden text-center text-muted text-sm py-10">Tidak ada reservasi yang perlu dikonfirmasi.</p>
+</div>
+
+{{-- ══ PANEL RIWAYAT ═══════════════════════════════════════════ --}}
+<div id="panel-riwayat" class="hidden">
+    <div class="flex flex-col sm:flex-row gap-3 mb-4">
+        <select id="fStatus" onchange="renderRiwayat()" class="px-3 py-2 rounded-lg border border-sand bg-white text-sm">
+            <option value="">Semua status</option>
+            @foreach(['Menunggu','Diproses','Selesai','Dibatalkan'] as $s)<option>{{ $s }}</option>@endforeach
+        </select>
+        <button onclick="openForm()" class="sm:ml-auto px-4 py-2 rounded-lg bg-wood hover:bg-wood-dark text-white text-sm font-medium">+ Tambah Reservasi</button>
+    </div>
+    <div class="bg-white rounded-xl border border-sand overflow-x-auto">
+        <table class="w-full text-sm min-w-[560px]">
+            <thead class="bg-sand/60 text-left">
+                <tr>
+                    <th class="p-3">Pelanggan</th>
+                    <th class="p-3 hidden sm:table-cell">Tanggal</th>
+                    <th class="p-3 hidden md:table-cell">Barang</th>
+                    <th class="p-3">Status</th>
+                    <th class="p-3"></th>
+                </tr>
+            </thead>
+            <tbody id="rows-riwayat">
+                <tr><td colspan="5" class="p-6 text-center text-muted">Memuat...</td></tr>
+            </tbody>
+        </table>
+    </div>
+    <div class="flex justify-center items-center gap-2 mt-4 text-sm">
+        <button id="prev" onclick="loadRiwayat(page-1)" class="px-3 py-1 rounded border border-sand bg-white disabled:opacity-40">‹</button>
+        <span id="pageInfo"></span>
+        <button id="next" onclick="loadRiwayat(page+1)" class="px-3 py-1 rounded border border-sand bg-white disabled:opacity-40">›</button>
+    </div>
+</div>
+
+{{-- Modal estimasi hari saat terima --}}
+<div id="terimaModal" class="fixed inset-0 bg-black/40 hidden items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-xl p-6 w-full max-w-sm text-sm">
+        <h3 class="font-serif text-lg font-semibold mb-3">Terima Reservasi</h3>
+        <label class="block text-sm font-medium text-ink mb-1.5">Estimasi pengerjaan (hari)</label>
+        <input type="number" id="estimasi_hari_input" value="7" min="1" max="365"
+               class="w-full px-3 py-2 rounded-lg border border-sand mb-4">
+        <p class="text-xs text-muted mb-4">Kalender ambil pelanggan akan dikunci sampai tanggal estimasi selesai.</p>
+        <div class="flex gap-2 justify-end">
+            <button onclick="closeModal('terimaModal')" class="px-4 py-2 rounded-lg border border-sand">Batal</button>
+            <button id="terimaConfirmBtn" onclick="doTerima()"
+                    class="px-4 py-2 rounded-lg bg-green-600 hover:bg-green-700 text-white font-medium">Terima</button>
+        </div>
+    </div>
+</div>
+
+{{-- Detail modal --}}
 <div id="detailModal" class="fixed inset-0 bg-black/40 hidden items-center justify-center z-50 p-4">
     <div class="bg-white rounded-xl p-5 sm:p-6 w-full max-w-md max-h-[90vh] overflow-y-auto text-sm" id="detailBody"></div>
 </div>
@@ -32,8 +93,8 @@
     <div class="bg-white rounded-xl p-5 sm:p-6 w-full max-w-lg max-h-[90vh] overflow-y-auto text-sm">
         <h2 id="mTitle" class="font-serif text-xl font-semibold mb-4"></h2>
         <div id="pelangganBox" class="space-y-3 mb-3">
-            <input id="f_nama" placeholder="Nama pelanggan" class="w-full px-3 py-2 rounded-lg border border-sand">
-            <input id="f_tlp" placeholder="No. telepon" class="w-full px-3 py-2 rounded-lg border border-sand">
+            <input id="f_nama"   placeholder="Nama pelanggan" class="w-full px-3 py-2 rounded-lg border border-sand">
+            <input id="f_tlp"    placeholder="No. telepon"    class="w-full px-3 py-2 rounded-lg border border-sand">
             <textarea id="f_alamat" placeholder="Alamat" rows="2" class="w-full px-3 py-2 rounded-lg border border-sand"></textarea>
         </div>
         <div class="grid grid-cols-2 gap-3 mb-3">
@@ -43,70 +104,214 @@
             </select>
         </div>
         <div id="details" class="space-y-2"></div>
-        <button onclick="addDetail()" class="mt-2 text-wood hover:underline">+ Tambah barang</button>
+        <button onclick="addDetail()" class="mt-2 text-wood hover:underline text-sm">+ Tambah barang</button>
         <div class="flex justify-end gap-2 mt-5">
             <button onclick="closeModal('modal')" class="px-4 py-2 rounded-lg border border-sand">Batal</button>
             <button onclick="save()" class="px-4 py-2 rounded-lg bg-wood text-white font-medium">Simpan</button>
         </div>
     </div>
 </div>
+
 @endsection
 
 @push('scripts')
 <script>
-let barang = [], items = [], page = 1, editId = null;
+let barang = [], allItems = [], page = 1, editId = null;
 
-async function load(p = 1) {
+// ── Tab ───────────────────────────────────────────────────────
+function switchTab(tab) {
+    ['pending','riwayat'].forEach(t => {
+        document.getElementById('panel-' + t).classList.toggle('hidden', t !== tab);
+        const btn = document.getElementById('tab-' + t);
+        if (t === tab) {
+            btn.classList.add('bg-white','text-ink','shadow-sm');
+            btn.classList.remove('text-muted');
+        } else {
+            btn.classList.remove('bg-white','text-ink','shadow-sm');
+            btn.classList.add('text-muted');
+        }
+    });
+}
+
+// ── Load semua data ───────────────────────────────────────────
+async function loadAll() {
+    try {
+        if (!barang.length) barang = (await api('GET', '/api/barang')).data;
+        // Ambil semua page — untuk pending kita perlu semua data 'Menunggu'
+        const r = await api('GET', `/api/reservasi?page=1&per_page=200`);
+        allItems = r.data.data ?? r.data;
+        renderPending();
+    } catch(e) { toast(e.message, false); }
+}
+
+async function loadRiwayat(p = 1) {
     try {
         if (!barang.length) barang = (await api('GET', '/api/barang')).data;
         const r = (await api('GET', `/api/reservasi?page=${p}`)).data;
-        page = r.current_page; items = r.data;
+        page = r.current_page;
+        allItems = r.data;
         pageInfo.textContent = `Halaman ${r.current_page} / ${r.last_page}`;
-        prev.disabled = r.current_page <= 1; next.disabled = r.current_page >= r.last_page;
-        render();
-    } catch (e) { toast(e.message, false); }
+        prev.disabled = r.current_page <= 1;
+        next.disabled = r.current_page >= r.last_page;
+        renderRiwayat();
+    } catch(e) { toast(e.message, false); }
 }
 
-function render() {
-    const list = items.filter(x => !fStatus.value || x.status === fStatus.value);
-    rows.innerHTML = list.length ? list.map(x => `
-        <tr class="border-t border-sand">
-            <td class="p-3"><div class="font-medium">${esc(x.pelanggan?.nama)}</div>
+// ── Render pending ────────────────────────────────────────────
+function renderPending() {
+    const pending = allItems.filter(x => x.status === 'Menunggu');
+
+    // Update badge di sidebar dan tab
+    const badgeEl = document.getElementById('badge-pending');
+    if (pending.length > 0) {
+        badgeEl.textContent = pending.length > 99 ? '99+' : pending.length;
+        badgeEl.classList.remove('hidden');
+    } else {
+        badgeEl.classList.add('hidden');
+    }
+
+    const tbody = document.getElementById('rows-pending');
+    const empty = document.getElementById('empty-pending');
+
+    if (!pending.length) {
+        tbody.closest('.bg-white').classList.add('hidden');
+        empty.classList.remove('hidden');
+        return;
+    }
+
+    tbody.closest('.bg-white').classList.remove('hidden');
+    empty.classList.add('hidden');
+
+    tbody.innerHTML = pending.map(x => `
+        <tr class="border-t border-sand" id="row-p-${x.id}">
+            <td class="p-3">
+                <div class="font-medium">${esc(x.pelanggan?.nama)}</div>
                 <div class="text-xs text-muted">${esc(x.pelanggan?.no_tlp)}</div>
-                <div class="sm:hidden text-xs text-muted">${esc(x.tanggal_reservasi).slice(0,10)}</div></td>
+            </td>
             <td class="p-3 hidden sm:table-cell whitespace-nowrap">${esc(x.tanggal_reservasi).slice(0,10)}</td>
-            <td class="p-3 hidden md:table-cell">${x.detail_reservasis.map(d => `${esc(d.barang?.nama_barang)} ×${d.jumlah}`).join('<br>')}</td>
+            <td class="p-3 hidden md:table-cell text-xs text-muted">
+                ${(x.detail_reservasis ?? []).map(d => `${esc(d.barang?.nama_barang)} ×${d.jumlah}`).join('<br>')}
+            </td>
+            <td class="p-3 text-right whitespace-nowrap">
+                <button onclick="showDetail(${x.id}, allItems)" class="text-ink hover:underline mr-2 text-xs">Detail</button>
+                <button onclick="konfirmasi(${x.id}, 'Diproses')"
+                        class="bg-green-600 hover:bg-green-700 text-white text-xs font-semibold px-3 py-1.5 rounded-lg mr-1">
+                    Terima
+                </button>
+                <button onclick="konfirmasi(${x.id}, 'Dibatalkan')"
+                        class="bg-red-600 hover:bg-red-700 text-white text-xs font-semibold px-3 py-1.5 rounded-lg">
+                    Tolak
+                </button>
+            </td>
+        </tr>`).join('');
+}
+
+// ── Render riwayat ────────────────────────────────────────────
+function renderRiwayat() {
+    const list = allItems.filter(x => !fStatus.value || x.status === fStatus.value);
+    rows_riwayat.innerHTML = list.length ? list.map(x => `
+        <tr class="border-t border-sand">
+            <td class="p-3">
+                <div class="font-medium">${esc(x.pelanggan?.nama)}</div>
+                <div class="text-xs text-muted">${esc(x.pelanggan?.no_tlp)}</div>
+                <div class="sm:hidden text-xs text-muted">${esc(x.tanggal_reservasi).slice(0,10)}</div>
+            </td>
+            <td class="p-3 hidden sm:table-cell whitespace-nowrap">${esc(x.tanggal_reservasi).slice(0,10)}</td>
+            <td class="p-3 hidden md:table-cell text-xs">
+                ${(x.detail_reservasis ?? []).map(d => `${esc(d.barang?.nama_barang)} ×${d.jumlah}`).join('<br>')}
+            </td>
             <td class="p-3">${badge(x.status)}</td>
             <td class="p-3 text-right whitespace-nowrap">
-                <button onclick="showDetail(${x.id})" class="text-ink hover:underline mr-2">Detail</button>
-                <button onclick="openForm(${x.id})" class="text-wood hover:underline mr-2">Edit</button>
-                <button onclick="hapus(${x.id})" class="text-red-700 hover:underline">Hapus</button>
+                <button onclick="showDetail(${x.id}, allItems)" class="text-ink hover:underline mr-2 text-xs">Detail</button>
+                <button onclick="openForm(${x.id})" class="text-wood hover:underline mr-2 text-xs">Edit</button>
+                <button onclick="hapus(${x.id})" class="text-red-700 hover:underline text-xs">Hapus</button>
             </td>
-        </tr>`).join('') : '<tr><td colspan="5" class="p-6 text-center text-muted">Tidak ada reservasi.</td></tr>';
+        </tr>`).join('')
+        : '<tr><td colspan="5" class="p-6 text-center text-muted">Tidak ada reservasi.</td></tr>';
 }
 
-function showDetail(id) {
+// Alias untuk tbody riwayat
+const rows_riwayat = { set innerHTML(v) { document.getElementById('rows-riwayat').innerHTML = v; } };
+
+// ── Konfirmasi (acc/tolak) ────────────────────────────────────
+let terimaId = null;
+
+function konfirmasi(id, status) {
+    if (status === 'Diproses') {
+        // Buka modal estimasi
+        terimaId = id;
+        document.getElementById('estimasi_hari_input').value = 7;
+        openModal('terimaModal');
+    } else {
+        // Tolak langsung
+        if (!confirm(`Tolak reservasi #${id}?`)) return;
+        kirimStatus(id, 'Ditolak', null);
+    }
+}
+
+async function doTerima() {
+    const hari = parseInt(document.getElementById('estimasi_hari_input').value, 10) || 7;
+    closeModal('terimaModal');
+    await kirimStatus(terimaId, 'Diproses', hari);
+    terimaId = null;
+}
+
+async function kirimStatus(id, status, estimasiHari) {
+    try {
+        const body = { status };
+        if (estimasiHari) body.estimasi_hari = estimasiHari;
+        await api('PATCH', `/api/reservasi/${id}/status`, body);
+        toast(`Reservasi #${id} ${status === 'Diproses' ? 'diterima' : 'ditolak'}`);
+        document.getElementById(`row-p-${id}`)?.remove();
+        const idx = allItems.findIndex(x => x.id === id);
+        if (idx > -1) allItems[idx].status = status;
+        const remaining = allItems.filter(x => x.status === 'Menunggu').length;
+        const badgeEl   = document.getElementById('badge-pending');
+        if (remaining > 0) {
+            badgeEl.textContent = remaining;
+        } else {
+            badgeEl.classList.add('hidden');
+            const tbody = document.getElementById('rows-pending');
+            if (tbody) tbody.closest('.bg-white')?.classList.add('hidden');
+            document.getElementById('empty-pending')?.classList.remove('hidden');
+        }
+    } catch(e) { toast(e.message, false); }
+}
+
+// ── Detail modal ──────────────────────────────────────────────
+function showDetail(id, items) {
     const x = items.find(i => i.id === id);
-    const total = x.detail_reservasis.reduce((s, d) => s + d.jumlah * Number(d.barang?.harga || 0), 0);
+    if (!x) return;
+    const details = x.detail_reservasis ?? [];
+    const total = details.reduce((s, d) => s + d.jumlah * Number(d.barang?.harga || 0), 0);
     detailBody.innerHTML = `
-        <div class="flex justify-between items-start mb-3"><h2 class="font-serif text-xl font-semibold">Reservasi #${x.id}</h2>${badge(x.status)}</div>
+        <div class="flex justify-between items-start mb-3">
+            <h2 class="font-serif text-xl font-semibold">Reservasi #${x.id}</h2>
+            ${badge(x.status)}
+        </div>
         <p class="font-medium">${esc(x.pelanggan?.nama)}</p>
         <p class="text-muted">${esc(x.pelanggan?.no_tlp)}</p>
-        <p class="text-muted mb-3">${esc(x.pelanggan?.alamat)}</p>
-        <p class="text-xs text-muted mb-2">Tanggal reservasi: ${esc(x.tanggal_reservasi).slice(0,10)}</p>
-        <div class="border-t border-sand">${x.detail_reservasis.map(d => `
+        <p class="text-muted mb-3">${esc(x.pelanggan?.alamat ?? '-')}</p>
+        <p class="text-xs text-muted mb-2">Tanggal: ${esc(x.tanggal_reservasi).slice(0,10)}</p>
+        ${x.catatan ? `<p class="text-xs text-muted mb-3">Catatan: ${esc(x.catatan)}</p>` : ''}
+        <div class="border-t border-sand">
+            ${details.map(d => `
             <div class="flex justify-between py-2 border-b border-sand gap-3">
                 <span>${esc(d.barang?.nama_barang)} <span class="text-muted">×${d.jumlah}</span></span>
                 <span class="whitespace-nowrap">${rupiah(d.jumlah * Number(d.barang?.harga || 0))}</span>
-            </div>`).join('')}</div>
-        <div class="flex justify-between font-semibold mt-3"><span>Perkiraan total</span><span>${rupiah(total)}</span></div>
+            </div>`).join('')}
+        </div>
+        <div class="flex justify-between font-semibold mt-3">
+            <span>Perkiraan total</span><span>${rupiah(total)}</span>
+        </div>
         <button onclick="closeModal('detailModal')" class="mt-5 w-full px-4 py-2 rounded-lg border border-sand">Tutup</button>`;
     openModal('detailModal');
 }
 
+// ── Form CRUD ─────────────────────────────────────────────────
 function detailRow(d = {}) {
     return `<div class="flex gap-2 det">
-        <select class="d_barang flex-1 min-w-0 px-3 py-2 rounded-lg border border-sand">
+        <select class="d_barang flex-1 min-w-0 px-3 py-2 rounded-lg border border-sand text-sm">
             ${barang.map(b => `<option value="${b.id}" ${b.id == d.barang_id ? 'selected' : ''}>${esc(b.nama_barang)} (stok ${b.stok_barang})</option>`).join('')}
         </select>
         <input type="number" min="1" value="${d.jumlah || 1}" class="d_jumlah w-20 px-3 py-2 rounded-lg border border-sand">
@@ -117,33 +322,47 @@ const addDetail = d => details.insertAdjacentHTML('beforeend', detailRow(d));
 
 function openForm(id = null) {
     editId = id;
-    const x = items.find(i => i.id === id);
+    const x = allItems.find(i => i.id === id);
     mTitle.textContent = id ? 'Edit Reservasi' : 'Tambah Reservasi';
     pelangganBox.classList.toggle('hidden', !!id);
     f_nama.value = f_tlp.value = f_alamat.value = '';
-    f_tgl.value = x ? String(x.tanggal_reservasi).slice(0, 10) : '';
-    f_status.value = x ? x.status : 'Menunggu';
+    f_tgl.value     = x ? String(x.tanggal_reservasi).slice(0,10) : '';
+    f_status.value  = x ? x.status : 'Menunggu';
     details.innerHTML = '';
-    (x ? x.detail_reservasis : [{}]).forEach(addDetail);
+    (x ? (x.detail_reservasis ?? [{}]) : [{}]).forEach(addDetail);
     openModal('modal');
 }
 
 async function save() {
     const det = [...document.querySelectorAll('.det')].map(r => ({
-        barang_id: +r.querySelector('.d_barang').value, jumlah: +r.querySelector('.d_jumlah').value }));
+        barang_id: +r.querySelector('.d_barang').value,
+        jumlah:    +r.querySelector('.d_jumlah').value,
+    }));
     const body = { tanggal_reservasi: f_tgl.value, status: f_status.value, details: det };
     if (!editId) Object.assign(body, { nama: f_nama.value, no_tlp: f_tlp.value, alamat: f_alamat.value });
     try {
         await api(editId ? 'PUT' : 'POST', editId ? `/api/reservasi/${editId}` : '/api/reservasi', body);
-        closeModal('modal'); toast('Reservasi tersimpan'); barang = []; load(page);
-    } catch (e) { toast(e.message, false); }
+        closeModal('modal');
+        toast('Reservasi tersimpan');
+        barang = [];
+        loadAll();
+        loadRiwayat(page);
+    } catch(e) { toast(e.message, false); }
 }
 
 async function hapus(id) {
     if (!confirm('Hapus reservasi ini? Stok akan dikembalikan.')) return;
-    try { await api('DELETE', `/api/reservasi/${id}`); toast('Reservasi dihapus'); barang = []; load(page); }
-    catch (e) { toast(e.message, false); }
+    try {
+        await api('DELETE', `/api/reservasi/${id}`);
+        toast('Reservasi dihapus');
+        barang = [];
+        loadAll();
+        loadRiwayat(page);
+    } catch(e) { toast(e.message, false); }
 }
-load();
+
+// Init
+loadAll();
+loadRiwayat(1);
 </script>
 @endpush

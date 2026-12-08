@@ -1,0 +1,241 @@
+@extends('layouts.app')
+@section('title', 'Track Pesanan #' . $order->id)
+
+@push('styles')
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin=""/>
+@endpush
+
+@section('content')
+<div class="max-w-4xl mx-auto px-4 py-10">
+
+    <div class="mb-6">
+        <a href="{{ route('pesanan') }}" class="text-sm text-muted hover:text-ink flex items-center gap-1 mb-3">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18"/></svg>
+            Pesanan Saya
+        </a>
+        <h1 class="font-serif text-3xl font-semibold text-ink">Track Pesanan #{{ $order->id }}</h1>
+    </div>
+
+    @if(session('success'))
+    <div class="bg-green-50 border border-green-200 text-green-700 text-sm rounded-xl px-4 py-3 mb-5 flex items-center gap-2">
+        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+        {{ session('success') }}
+    </div>
+    @endif
+
+    @php
+        $isCod      = $order->metode_pengiriman === 'cod';
+        $isNonCod   = $order->metode_pengiriman === 'non-cod';
+        $kotaAsal   = 'Jepara';
+        $kotaTujuan = $order->kota_tujuan ?? null;
+        $jarakKm    = $order->jarak_km ?? 0;
+        $tglKirim   = $order->tanggal_kirim;
+        $tglTiba    = $order->tanggal_estimasi_tiba;
+        $estHari    = $order->estimasi_hari ?? 7;
+
+        $progres = 0.0;
+        if ($isNonCod && $tglKirim && $tglTiba) {
+            $today     = now()->startOfDay();
+            $start     = \Carbon\Carbon::parse($tglKirim)->startOfDay();
+            $end       = \Carbon\Carbon::parse($tglTiba)->startOfDay();
+            $totalHari = max(1, $start->diffInDays($end));
+            $hariJalan = max(0, min($totalHari, $start->diffInDays($today)));
+            $progres   = round($hariJalan / $totalHari, 4);
+        }
+
+        // Belum pilih metode sama sekali
+        $belumPilih = is_null($order->metode_pengiriman);
+
+        // Perlu pilih metode (pesanan sudah diproses)
+        $perluPilih = $belumPilih && in_array($order->status, ['Diproses','Diterima']);
+    @endphp
+
+    @if($perluPilih)
+    {{-- Belum pilih metode, sudah acc admin → arahkan ke halaman pilih --}}
+    <div class="bg-amber-50 border border-amber-200 rounded-2xl px-5 py-4 mb-6 flex items-start gap-3">
+        <svg class="w-5 h-5 mt-0.5 shrink-0 text-amber-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v4m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
+        </svg>
+        <div class="flex-1">
+            <p class="font-semibold text-amber-800 text-sm">Pesanan sudah diterima! Pilih metode pengiriman untuk melanjutkan.</p>
+            <a href="{{ route('pesanan.pilih-metode', $order->id) }}"
+               class="inline-flex items-center gap-1.5 mt-2 bg-wood text-white text-xs font-semibold px-4 py-2 rounded-full hover:bg-wood-dark transition-colors">
+                🚚 Pilih Transfer / COD
+            </a>
+        </div>
+    </div>
+    @endif
+
+    @if($belumPilih && !$perluPilih)
+    {{-- Pesanan lama / belum diproses --}}
+    <div class="bg-sand/60 rounded-2xl px-5 py-4 mb-6 text-sm text-muted">
+        Metode pengiriman belum ditentukan. Peta akan tersedia setelah pesanan diproses dan metode pengiriman dipilih.
+    </div>
+    @endif
+
+    @if($isCod)
+    {{-- ══ COD — tidak ada peta, arahkan ke WA ════════════════ --}}
+    <div class="bg-white rounded-2xl border border-sand p-6 mb-6">
+        <div class="flex items-center gap-3 mb-4">
+            <div class="w-10 h-10 bg-green-100 rounded-full flex items-center justify-center shrink-0">
+                <svg class="w-5 h-5 text-green-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+            </div>
+            <div>
+                <p class="font-semibold text-ink">COD — Bayar di Tempat</p>
+                <p class="text-xs text-muted">Janjian langsung dengan tim kami via WhatsApp.</p>
+            </div>
+        </div>
+
+        @php
+            $namaBarang = $order->detailReservasis->first()?->barang?->nama_barang ?? 'pesanan';
+            $pesanCod   = "Halo, saya ingin janjian COD untuk pesanan #{$order->id} ({$namaBarang}) atas nama ".auth()->user()->name.". Mohon info waktu dan lokasi pengambilan. Terima kasih!";
+            $waCod      = 'https://wa.me/'.preg_replace('/\D/','',$whatsapp ?? '').'?text='.urlencode($pesanCod);
+        @endphp
+        <a href="{{ $waCod }}" target="_blank"
+           class="inline-flex items-center gap-2 bg-[#25D366] hover:bg-[#1ebe5d] text-white font-semibold px-6 py-3 rounded-full transition-colors">
+            <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51a12.8 12.8 0 00-.57-.01c-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
+            Janjian COD via WhatsApp
+        </a>
+    </div>
+    @endif
+
+    @if($isNonCod)
+    {{-- ══ NON-COD — ada peta ══════════════════════════════════ --}}
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
+        <div class="bg-white rounded-2xl border border-sand p-4">
+            <p class="text-xs text-muted">Metode</p>
+            <p class="font-semibold text-ink mt-1">Transfer (Non-COD)</p>
+        </div>
+        <div class="bg-white rounded-2xl border border-sand p-4">
+            <p class="text-xs text-muted">Rute</p>
+            <p class="font-semibold text-ink mt-1">{{ $kotaAsal }} → {{ $kotaTujuan ?? '—' }}</p>
+            @if($jarakKm)<p class="text-xs text-muted mt-0.5">± {{ $jarakKm }} km</p>@endif
+        </div>
+        <div class="bg-white rounded-2xl border border-sand p-4">
+            <p class="text-xs text-muted">Estimasi Tiba</p>
+            @if($tglTiba)
+            <p class="font-semibold text-ink mt-1">{{ \Carbon\Carbon::parse($tglTiba)->translatedFormat('d M Y') }}</p>
+            <p class="text-xs text-muted mt-0.5">Berangkat Senin</p>
+            @else
+            <p class="font-semibold text-muted mt-1">Menunggu konfirmasi</p>
+            @endif
+        </div>
+    </div>
+
+    {{-- Timeline --}}
+    <div class="bg-white rounded-2xl border border-sand p-5 mb-6">
+        <h2 class="font-semibold text-ink mb-4 text-sm">Status Pengiriman</h2>
+        @php
+            $steps = [
+                ['label' => 'Pesanan Dikonfirmasi', 'done' => true,                       'date' => $order->tanggal_reservasi?->translatedFormat('d M Y')],
+                ['label' => 'Barang Diproses',       'done' => !is_null($tglKirim),        'date' => $order->estimasi_selesai ? \Carbon\Carbon::parse($order->estimasi_selesai)->translatedFormat('d M Y') : null],
+                ['label' => 'Berangkat (Senin)',     'done' => $progres > 0,              'date' => $tglKirim ? \Carbon\Carbon::parse($tglKirim)->translatedFormat('d M Y') : null],
+                ['label' => 'Dalam Perjalanan',      'done' => $progres > 0 && $progres < 1, 'date' => null],
+                ['label' => 'Estimasi Tiba',         'done' => $progres >= 1,              'date' => $tglTiba ? \Carbon\Carbon::parse($tglTiba)->translatedFormat('d M Y') : null],
+            ];
+        @endphp
+        <div class="space-y-3">
+            @foreach($steps as $step)
+            <div class="flex items-center gap-3">
+                <div class="w-7 h-7 rounded-full flex items-center justify-center shrink-0 {{ $step['done'] ? 'bg-wood text-white' : 'bg-sand text-muted' }}">
+                    @if($step['done'])
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                    @else
+                    <div class="w-2 h-2 rounded-full bg-muted/40"></div>
+                    @endif
+                </div>
+                <div>
+                    <p class="text-sm font-medium {{ $step['done'] ? 'text-ink' : 'text-muted' }}">{{ $step['label'] }}</p>
+                    @if($step['date'])<p class="text-xs text-muted">{{ $step['date'] }}</p>@endif
+                </div>
+            </div>
+            @endforeach
+        </div>
+    </div>
+
+    @if($kotaTujuan)
+    {{-- Peta --}}
+    <div class="bg-white rounded-2xl border border-sand overflow-hidden">
+        <div class="px-5 pt-4 pb-2 flex items-center justify-between">
+            <h2 class="font-semibold text-ink text-sm">Peta Rute: {{ $kotaAsal }} → {{ $kotaTujuan }}</h2>
+            <span class="text-xs text-muted">OpenStreetMap</span>
+        </div>
+        <div id="map" style="height:400px;width:100%;"></div>
+        <div class="px-5 py-3 border-t border-sand flex flex-wrap gap-4 text-xs text-muted">
+            <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-green-500 inline-block"></span>Jepara (asal)</span>
+            <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-red-500 inline-block"></span>{{ $kotaTujuan }}</span>
+            <span class="flex items-center gap-1.5">🚛 Estimasi posisi truk</span>
+        </div>
+    </div>
+
+    @push('scripts')
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+    <script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const COORDS = {
+            'jepara':[-6.5897,110.6677],'kudus':[-6.8057,110.8392],'demak':[-6.8942,110.6418],
+            'semarang':[-6.9667,110.4167],'salatiga':[-7.3313,110.5082],'kendal':[-6.9229,110.2017],
+            'batang':[-6.9094,109.7322],'pekalongan':[-6.8886,109.6753],'pemalang':[-6.8912,109.3825],
+            'tegal':[-6.8694,109.1402],'brebes':[-6.8699,108.9280],'cirebon':[-6.7320,108.5523],
+            'bandung':[-6.9175,107.6191],'bogor':[-6.5971,106.8060],'depok':[-6.4025,106.7942],
+            'jakarta':[-6.2088,106.8456],'tangerang':[-6.1702,106.6400],'bekasi':[-6.2383,106.9756],
+            'surabaya':[-7.2575,112.7521],'malang':[-7.9666,112.6326],'yogyakarta':[-7.7956,110.3695],
+            'solo':[-7.5755,110.8243],'magelang':[-7.4797,110.2177],'purwokerto':[-7.4225,109.2325],
+            'blora':[-6.9681,111.4133],'rembang':[-6.7067,111.3433],'pati':[-6.7462,111.0372],
+            'gresik':[-7.1569,112.6520],'lamongan':[-7.1172,112.4208],'madiun':[-7.6298,111.5239],
+            'kediri':[-7.8166,112.0114],'bali':[-8.4095,115.1889],'denpasar':[-8.6705,115.2126],
+            'palembang':[-2.9761,104.7754],'medan':[3.5952,98.6722],
+            'bandar lampung':[-5.3971,105.2668],'banyuwangi':[-8.2192,114.3691],
+            'jakarta selatan':[-6.2615,106.8106],'jakarta barat':[-6.1684,106.7637],
+            'jakarta utara':[-6.1382,106.8694],'jakarta timur':[-6.2250,106.9004],
+            'jakarta pusat':[-6.1865,106.8340],'tangerang selatan':[-6.2890,106.6961],
+        };
+
+        const tujuanKey = @json(strtolower(trim($kotaTujuan)));
+        const progres   = {{ $progres }};
+        const coordAsal   = [-6.5897, 110.6677];
+        const coordTujuan = COORDS[tujuanKey] ?? coordAsal;
+
+        const trukLat = coordAsal[0] + (coordTujuan[0] - coordAsal[0]) * progres;
+        const trukLng = coordAsal[1] + (coordTujuan[1] - coordAsal[1]) * progres;
+
+        const map = L.map('map').setView([
+            (coordAsal[0] + coordTujuan[0]) / 2,
+            (coordAsal[1] + coordTujuan[1]) / 2,
+        ], 7);
+
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+            maxZoom: 18,
+        }).addTo(map);
+
+        L.polyline([coordAsal, coordTujuan], { color:'#ef4444', weight:4, opacity:0.6, dashArray:'10,7' }).addTo(map);
+
+        if (progres > 0) {
+            L.polyline([coordAsal, [trukLat, trukLng]], { color:'#8A5A3B', weight:5, opacity:1 }).addTo(map);
+        }
+
+        L.circleMarker(coordAsal, { radius:9, fillColor:'#22c55e', color:'#fff', weight:2, fillOpacity:1 })
+            .addTo(map).bindPopup('<b>Jepara</b> — Gudang SIFUR');
+        L.circleMarker(coordTujuan, { radius:9, fillColor:'#ef4444', color:'#fff', weight:2, fillOpacity:1 })
+            .addTo(map).bindPopup('<b>{{ $kotaTujuan }}</b> — Tujuan');
+
+        if (progres > 0 && progres < 1) {
+            L.marker([trukLat, trukLng], {
+                icon: L.divIcon({ html:'<div style="font-size:30px;line-height:1;filter:drop-shadow(0 2px 6px rgba(0,0,0,.5))">🚛</div>', iconSize:[34,34], iconAnchor:[17,17], className:'' }),
+            }).addTo(map).bindPopup('Estimasi posisi — {{ round($progres * 100) }}% perjalanan');
+        } else if (progres >= 1) {
+            L.marker(coordTujuan, {
+                icon: L.divIcon({ html:'<div style="font-size:28px">📦</div>', iconSize:[32,32], iconAnchor:[16,16], className:'' }),
+            }).addTo(map).bindPopup('Paket sudah tiba!');
+        }
+
+        map.fitBounds([coordAsal, coordTujuan], { padding:[60,60] });
+    });
+    </script>
+    @endpush
+    @endif {{-- $kotaTujuan --}}
+    @endif {{-- $isNonCod --}}
+
+</div>
+@endsection

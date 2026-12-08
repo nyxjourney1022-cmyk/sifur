@@ -15,6 +15,130 @@ use Illuminate\Validation\ValidationException;
 
 class CheckoutController extends Controller
 {
+    // ── Helper: estimasi jarak dari Jepara ke kota tujuan (km) ──
+    // Data approx berdasarkan jarak darat
+    private static array $jarakDariJepara = [
+        'jepara'       => 0,
+        'kudus'        => 35,
+        'demak'        => 45,
+        'semarang'     => 72,
+        'salatiga'     => 95,
+        'ungaran'      => 85,
+        'kendal'       => 110,
+        'batang'       => 145,
+        'pekalongan'   => 165,
+        'pemalang'     => 195,
+        'tegal'        => 220,
+        'brebes'       => 240,
+        'cirebon'      => 310,
+        'majalengka'   => 355,
+        'sumedang'     => 380,
+        'bandung'      => 420,
+        'bogor'        => 490,
+        'depok'        => 510,
+        'jakarta'      => 525,
+        'tangerang'    => 540,
+        'bekasi'       => 530,
+        'karawang'     => 490,
+        'purwakarta'   => 450,
+        'subang'       => 430,
+        'blora'        => 90,
+        'rembang'      => 60,
+        'pati'         => 45,
+        'grobogan'     => 80,
+        'boyolali'     => 130,
+        'sragen'       => 155,
+        'karanganyar'  => 165,
+        'sukoharjo'    => 175,
+        'solo'         => 170,
+        'klaten'       => 190,
+        'yogyakarta'   => 215,
+        'sleman'       => 210,
+        'bantul'       => 220,
+        'gunungkidul'  => 240,
+        'kulonprogo'   => 235,
+        'magelang'     => 185,
+        'temanggung'   => 160,
+        'wonosobo'     => 180,
+        'purworejo'    => 230,
+        'kebumen'      => 250,
+        'cilacap'      => 280,
+        'purwokerto'   => 265,
+        'banyumas'     => 270,
+        'surabaya'     => 280,
+        'sidoarjo'     => 290,
+        'malang'       => 335,
+        'batu'         => 345,
+        'pasuruan'     => 310,
+        'probolinggo'  => 340,
+        'jember'       => 400,
+        'banyuwangi'   => 460,
+        'madiun'       => 215,
+        'ngawi'        => 195,
+        'bojonegoro'   => 150,
+        'lamongan'     => 230,
+        'gresik'       => 265,
+        'mojokerto'    => 265,
+        'jombang'      => 255,
+        'kediri'       => 275,
+        'blitar'       => 310,
+        'tulungagung'  => 300,
+        'trenggalek'   => 310,
+        'ponorogo'     => 250,
+        'pacitan'      => 310,
+        'bali'         => 620,
+        'denpasar'     => 625,
+        'mataram'      => 750,
+        'lombok'       => 755,
+        'medan'        => 1850,
+        'palembang'    => 950,
+        'bandar lampung'=> 850,
+        'serang'       => 575,
+        'tangerang selatan'=> 540,
+        'jakarta selatan'  => 525,
+        'jakarta barat'    => 530,
+        'jakarta utara'    => 520,
+        'jakarta timur'    => 525,
+        'jakarta pusat'    => 522,
+    ];
+
+    private function hitungJarak(string $kota): int
+    {
+        return self::hitungJarakPublic($kota);
+    }
+
+    public static function hitungJarakPublic(string $kota): int
+    {
+        $key = strtolower(trim($kota));
+        if (isset(self::$jarakDariJepara[$key])) {
+            return self::$jarakDariJepara[$key];
+        }
+        foreach (self::$jarakDariJepara as $nama => $jarak) {
+            if (str_contains($key, $nama) || str_contains($nama, $key)) {
+                return $jarak;
+            }
+        }
+        return 400;
+    }
+
+    private function hitungEstimasiHari(int $jarakKm): int
+    {
+        return self::hitungEstimasiHariPublic($jarakKm);
+    }
+
+    public static function hitungEstimasiHariPublic(int $jarakKm): int
+    {
+        return match(true) {
+            $jarakKm <= 50   => 1,
+            $jarakKm <= 150  => 2,
+            $jarakKm <= 300  => 3,
+            $jarakKm <= 500  => 4,
+            $jarakKm <= 800  => 5,
+            $jarakKm <= 1200 => 7,
+            default          => 10,
+        };
+    }
+
     public function index()
     {
         $user = Auth::user();
@@ -48,15 +172,16 @@ class CheckoutController extends Controller
     public function process(Request $request)
     {
         $validated = $request->validate([
-            'address_id'    => 'nullable|exists:user_addresses,id',
-            'nama_penerima' => 'required_without:address_id|string|max:255',
-            'no_tlp'        => 'required_without:address_id|string|max:20',
-            'alamat'        => 'required_without:address_id|string',
-            'kota'          => 'required_without:address_id|string|max:100',
-            'provinsi'      => 'required_without:address_id|string|max:100',
-            'kode_pos'      => 'required_without:address_id|string|max:10',
-            'save_address'  => 'nullable|boolean',
-            'catatan'       => 'nullable|string|max:500',
+            'address_id'         => 'nullable|exists:user_addresses,id',
+            'nama_penerima'      => 'required_without:address_id|string|max:255',
+            'no_tlp'             => 'required_without:address_id|string|max:20',
+            'alamat'             => 'required_without:address_id|string',
+            'kota'               => 'required_without:address_id|string|max:100',
+            'provinsi'           => 'required_without:address_id|string|max:100',
+            'kode_pos'           => 'required_without:address_id|string|max:10',
+            'save_address'       => 'nullable|boolean',
+            'catatan'            => 'nullable|string|max:500',
+            'metode_pengiriman'  => 'required|in:cod,non-cod',
         ]);
 
         $user = Auth::user();
@@ -112,14 +237,18 @@ class CheckoutController extends Controller
                     $address = $user->addresses()
                         ->findOrFail($validated['address_id']);
 
-                    $noTlp = $address->no_tlp;
+                    $noTlp     = $address->no_tlp;
+                    $kotaTujuan    = $address->kota;
+                    $provinsiTujuan= $address->provinsi;
 
                     $alamatStr = $address->alamat . ', ' .
                         $address->kota . ', ' .
                         $address->provinsi . ' ' .
                         $address->kode_pos;
                 } else {
-                    $noTlp = $validated['no_tlp'];
+                    $noTlp     = $validated['no_tlp'];
+                    $kotaTujuan    = $validated['kota'];
+                    $provinsiTujuan= $validated['provinsi'];
 
                     $alamatStr = $validated['alamat'] . ', ' .
                         $validated['kota'] . ', ' .
@@ -168,12 +297,38 @@ class CheckoutController extends Controller
                     $total += $barang->harga * $item->jumlah;
                 }
 
+                // Hitung jarak & estimasi tiba
+                $metodePengiriman = $validated['metode_pengiriman'];
+                $jarakKm          = $this->hitungJarak($kotaTujuan);
+                $estimasiHari     = $this->hitungEstimasiHari($jarakKm);
+
+                // Non-COD berangkat Senin terdekat
+                if ($metodePengiriman === 'non-cod') {
+                    $senin = now()->next('Monday');
+                    // Kalau hari ini Senin dan masih pagi → pakai Senin ini
+                    if (now()->isMonday() && now()->hour < 12) {
+                        $senin = now()->startOfDay();
+                    }
+                    $tanggalKirim      = $senin->toDateString();
+                    $tanggalEstimasiTiba = $senin->copy()->addDays($estimasiHari)->toDateString();
+                } else {
+                    // COD → berangkat besok
+                    $tanggalKirim      = now()->addDay()->toDateString();
+                    $tanggalEstimasiTiba = now()->addDays(1 + $estimasiHari)->toDateString();
+                }
+
                 // Buat reservasi dan tandai bahwa stok akan dikurangi.
                 $reservasi = Reservasi::create([
-                    'pelanggan_id'      => $pelanggan->id,
-                    'tanggal_reservasi' => now(),
-                    'status'            => 'Menunggu',
-                    'stok_dikurangi'    => true,
+                    'pelanggan_id'          => $pelanggan->id,
+                    'tanggal_reservasi'     => now(),
+                    'status'                => 'Menunggu',
+                    'stok_dikurangi'        => true,
+                    'metode_pengiriman'     => $metodePengiriman,
+                    'kota_tujuan'           => $kotaTujuan,
+                    'provinsi_tujuan'       => $provinsiTujuan,
+                    'jarak_km'              => $jarakKm,
+                    'tanggal_kirim'         => $tanggalKirim,
+                    'tanggal_estimasi_tiba' => $tanggalEstimasiTiba,
                 ]);
 
                 // Kurangi stok dan simpan detail reservasi.

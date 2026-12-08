@@ -183,7 +183,13 @@
            class="flex-1 text-center bg-wood text-white font-semibold px-7 py-3.5 rounded-full hover:bg-wood-dark transition-colors">
             Belanja Lagi
         </a>
-        <a href="https://wa.me/{{ $whatsapp ?? '62xxxxxxxxxx' }}?text={{ urlencode('Halo, saya ingin konfirmasi pesanan #' . $order->id) }}"
+        @php
+            $namaBarang   = $order->detailReservasis->first()?->barang?->nama_barang ?? 'pesanan';
+            $tglPesan     = \Carbon\Carbon::parse($order->tanggal_reservasi)->translatedFormat('d M Y');
+            $namaUser     = auth()->user()->name ?? $order->pelanggan?->nama ?? '-';
+            $pesanWa      = "Halo, saya ingin konfirmasi pesanan {$namaBarang} tanggal {$tglPesan} atas nama {$namaUser} (#{$order->id}).";
+        @endphp
+        <a href="https://wa.me/{{ preg_replace('/\D/', '', $whatsapp ?? '62xxxxxxxxxx') }}?text={{ urlencode($pesanWa) }}"
            target="_blank"
            class="flex-1 text-center border-2 border-ink/20 text-ink font-semibold px-7 py-3.5 rounded-full hover:border-ink transition-colors">
             Konfirmasi via WhatsApp

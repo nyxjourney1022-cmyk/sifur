@@ -147,16 +147,20 @@ class ChatController extends Controller
             $safeHistory[] = $h;
         }
 
-        // ── Cek kuota ────────────────────────────────────────────────
-        $used  = $this->getUsedCount();
-        $limit = $this->getQuotaLimit();
+        // ── Cek kuota — admin tidak ada batas ───────────────────────
+        $isAdmin = auth()->check() && auth()->user()->role === 'admin';
 
-        if ($used >= $limit) {
-            return response()->json([
-                'success'        => false,
-                'quota_exceeded' => true,
-                'whatsapp'       => $this->storeInfo()['whatsapp'],
-            ], 429);
+        if (!$isAdmin) {
+            $used  = $this->getUsedCount();
+            $limit = $this->getQuotaLimit();
+
+            if ($used >= $limit) {
+                return response()->json([
+                    'success'        => false,
+                    'quota_exceeded' => true,
+                    'whatsapp'       => $this->storeInfo()['whatsapp'],
+                ], 429);
+            }
         }
 
         $s   = $this->storeInfo();
@@ -228,8 +232,10 @@ PROMPT;
             return response()->json(['success' => false, 'message' => 'Maaf, layanan sedang gangguan. Silakan hubungi kami via WhatsApp.'], 500);
         }
 
-        // Increment kuota setelah jawaban berhasil
-        $this->incrementCount();
+        // Increment kuota setelah jawaban berhasil (admin tidak di-increment)
+        if (!$isAdmin) {
+            $this->incrementCount();
+        }
 
         // Kalau rekomendasi, cari produk yang disebutkan AI untuk jadi card
         if ($isRekomendasi) {

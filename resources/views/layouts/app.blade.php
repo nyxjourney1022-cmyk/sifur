@@ -36,6 +36,9 @@
         <nav class="hidden md:flex items-center gap-8 text-sm font-medium text-muted">
             <a href="{{ route('home') }}#koleksi" class="nav-link hover:text-ink transition-colors">Koleksi</a>
             <a href="{{ route('katalog') }}"      class="nav-link hover:text-ink transition-colors">Katalog</a>
+            @auth
+            <a href="{{ route('reservasi.index') }}" class="nav-link hover:text-ink transition-colors {{ request()->routeIs('reservasi*') ? 'active text-ink' : '' }}">Reservasi</a>
+            @endauth
             <a href="{{ route('home') }}#tentang" class="nav-link hover:text-ink transition-colors">Tentang</a>
             <a href="{{ route('home') }}#kontak"  class="nav-link hover:text-ink transition-colors">Kontak</a>
         </nav>
@@ -101,6 +104,13 @@
                             <path stroke-linecap="round" stroke-linejoin="round" d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12z"/>
                         </svg>
                         Wishlist Saya
+                    </a>
+                    <a href="{{ route('reservasi.index') }}?tab=riwayat"
+                       class="flex items-center gap-2.5 px-4 py-3 text-sm text-ink hover:bg-sand transition-colors">
+                        <svg class="w-4 h-4 text-muted" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5A2.25 2.25 0 015.25 9h13.5A2.25 2.25 0 0121 9v7.5"/>
+                        </svg>
+                        Reservasi Saya
                     </a>
                     <div class="border-t border-sand">
                         <form method="POST" action="{{ route('logout') }}">
@@ -808,11 +818,13 @@ document.addEventListener('DOMContentLoaded', () => {
 // Timeout diambil dari env SESSION_IDLE_TIMEOUT (menit), default 30
 (function () {
     const IDLE_MS  = {{ (int) env('SESSION_IDLE_TIMEOUT', 30) }} * 60 * 1000;
-    const PING_MS  = Math.max(60_000, Math.floor(IDLE_MS / 3)); // ping tiap 1/3 timeout
+    const PING_MS  = 5 * 60 * 1000; // ping tiap 5 menit — lebih sering dari sebelumnya
     const WARN_MS  = 60_000; // munculkan warning 60 detik sebelum logout
 
     let idleTimer, warnTimer, pingInterval;
-    let warned = false;
+    let warned       = false;
+    let pingFailCount = 0;    // hitung kegagalan berturut-turut
+    const MAX_FAIL   = 3;     // logout hanya setelah 3 gagal berturut-turut
 
     // ── Warning banner ────────────────────────────────────────
     function showWarn() {
@@ -843,8 +855,18 @@ document.addEventListener('DOMContentLoaded', () => {
                 method: 'POST',
                 headers: { 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content }
             });
-            if (!res.ok) doLogout();
-        } catch (e) {}
+            if (res.ok) {
+                pingFailCount = 0; // reset counter kalau berhasil
+            } else if (res.status === 401) {
+                // Benar-benar expired dari server
+                pingFailCount++;
+                if (pingFailCount >= MAX_FAIL) doLogout();
+            }
+        } catch (e) {
+            // Network error — jangan langsung logout, tunggu beberapa kali gagal
+            pingFailCount++;
+            if (pingFailCount >= MAX_FAIL) doLogout();
+        }
     }
 
     // ── Logout ────────────────────────────────────────────────

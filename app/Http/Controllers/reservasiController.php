@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Controllers\CheckoutController;
 use App\Models\Barang;
 use App\Models\Reservasi;
 use App\Models\DetailReservasi;
@@ -12,7 +13,273 @@ use Illuminate\Validation\ValidationException;
 
 class reservasiController extends Controller
 {
-    // GET /api/reservasi
+    // ══════════════════════════════════════════════════════════
+    // PELANGGAN — halaman publik (auth)
+    // ══════════════════════════════════════════════════════════
+
+    // GET /reservasi
+    public function showForm()
+    {
+        $barangs = Barang::where('stok_barang', '>', 0)
+            ->orderBy('nama_barang')
+            ->get(['id', 'nama_barang', 'kategori', 'harga', 'stok_barang']);
+
+        $user      = auth()->user();
+        $pelanggan = Pelanggan::where('user_id', $user->id)->first();
+        $addresses = $user->addresses()->orderByDesc('is_default')->get();
+
+        return view('reservasi', [
+            'barangs'    => $barangs,
+            'pelanggan'  => $pelanggan,
+            'user'       => $user,
+            'addresses'  => $addresses,
+            'store_name' => \App\Models\Furniture::value('nama_toko') ?? config('app.name'),
+        ]);
+    }
+
+    // POST /reservasi
+    public function storeByUser(Request $request)
+    {
+        $request->validate([
+            'catatan'             => 'nullable|string|max:500',
+            'address_id'          => 'nullable|exists:user_addresses,id',
+            'no_tlp'              => 'nullable|string|max:20',
+            'alamat_baru'         => 'nullable|string|max:500',
+            'kota_baru'           => 'nullable|string|max:100',
+            'metode_pengiriman'   => 'required|in:cod,non-cod',
+            'details'             => 'required|array|min:1',
+            'details.*.barang_id' => 'required|integer|distinct|exists:barangs,id',
+            'details.*.jumlah'    => 'required|integer|min:1',
+        ]);
+
+        $user = auth()->user();
+
+        // Validasi: harus ada alamat
+        $addresses = $user->addresses()->count();
+        if (!$request->address_id && !$request->alamat_baru) {
+            return back()->withErrors(['address' => 'Silakan pilih atau tambahkan alamat pengiriman.'])->withInput();
+        }
+
+        // Validasi: no telepon wajib
+        if (!$user->phone && !$request->no_tlp) {
+            return back()->withErrors(['no_tlp' => 'Nomor telepon wajib diisi.'])->withInput();
+        }
+
+        $reservasi = DB::transaction(function () use ($request, $user) {
+            $barangIds = collect($request->details)->pluck('barang_id')->unique()->sort()->values();
+            $barangs   = Barang::whereIn('id', $barangIds)->orderBy('id')->lockForUpdate()->get()->keyBy('id');
+
+            // Validasi stok
+            foreach ($request->details as $item) {
+                $barang = $barangs->get($item['barang_id']);
+                if (!$barang || $barang->stok_barang < $item['jumlah']) {
+                    throw ValidationException::withMessages([
+                        'details' => ['Stok ' . ($barang->nama_barang ?? 'barang') . ' tidak mencukupi (tersisa ' . ($barang->stok_barang ?? 0) . ').'],
+                    ]);
+                }
+            }
+
+            // Update no_tlp user kalau baru diisi
+            $noTlp = $user->phone ?? $request->no_tlp;
+            if (!$user->phone && $request->no_tlp) {
+                $user->update(['phone' => $request->no_tlp]);
+            }
+
+            // Simpan alamat baru kalau user isi manual
+            if (!$request->address_id && $request->alamat_baru) {
+                $isFirst = $user->addresses()->count() === 0;
+                $addr = $user->addresses()->create([
+                    'nama_penerima' => $user->name,
+                    'no_tlp'        => $noTlp ?? '-',
+                    'alamat'        => $request->alamat_baru,
+                    'kota'          => $request->kota_baru ?? '',
+                    'provinsi'      => '',
+                    'kode_pos'      => '',
+                    'label'         => 'Alamat Reservasi',
+                    'is_default'    => $isFirst,
+                ]);
+                $alamatStr = $request->alamat_baru . ($request->kota_baru ? ', ' . $request->kota_baru : '');
+            } else {
+                $addr = $user->addresses()->find($request->address_id);
+                $alamatStr = $addr ? $addr->alamat . ', ' . $addr->kota : '-';
+            }
+
+            // Pastikan data pelanggan ada / update
+            $pelanggan = Pelanggan::updateOrCreate(
+                ['user_id' => $user->id],
+                [
+                    'nama'   => $user->name,
+                    'no_tlp' => $noTlp ?? '-',
+                    'alamat' => $alamatStr,
+                ]
+            );
+
+            $reservasi = Reservasi::create([
+                'pelanggan_id'      => $pelanggan->id,
+                'tanggal_reservasi' => now(),
+                'catatan'           => $request->catatan,
+                'status'            => 'Menunggu',
+                'stok_dikurangi'    => true,
+                'estimasi_hari'     => 7,
+                'metode_pengiriman' => $request->metode_pengiriman,
+                'kota_tujuan'       => $alamatStr ? (isset($addr) ? $addr->kota : ($request->kota_baru ?? '')) : '',
+            ]);
+
+            foreach ($request->details as $item) {
+                $barang = $barangs->get($item['barang_id']);
+                $barang->decrement('stok_barang', $item['jumlah']);
+                DetailReservasi::create([
+                    'reservasi_id' => $reservasi->id,
+                    'barang_id'    => $item['barang_id'],
+                    'jumlah'       => $item['jumlah'],
+                ]);
+            }
+
+            return $reservasi;
+        });
+
+        return redirect()->route('reservasi.index')
+            ->with('success', 'Reservasi #' . $reservasi->id . ' berhasil dibuat! Tim kami akan segera menghubungi kamu.');
+    }
+
+    // POST /reservasi/{id}/cancel
+    public function cancelByUser(Request $request, int $id)
+    {
+        $user      = auth()->user();
+        $pelanggan = Pelanggan::where('user_id', $user->id)->first();
+
+        if (!$pelanggan) abort(403);
+
+        $reservasi = Reservasi::where('id', $id)
+            ->where('pelanggan_id', $pelanggan->id)
+            ->firstOrFail();
+
+        // Hanya boleh batalkan jika masih Menunggu — status lain hanya admin
+        if ($reservasi->status !== 'Menunggu') {
+            return back()->withErrors(['cancel' => 'Reservasi yang sudah diproses hanya dapat dibatalkan oleh admin. Hubungi kami via WhatsApp.']);
+        }
+
+        DB::transaction(function () use ($reservasi) {
+            if ($reservasi->stok_dikurangi) {
+                foreach ($reservasi->detailReservasis as $detail) {
+                    $detail->barang?->increment('stok_barang', $detail->jumlah);
+                }
+            }
+            $reservasi->update(['status' => 'Dibatalkan', 'stok_dikurangi' => false]);
+        });
+
+        return back()->with('success', 'Reservasi #' . $reservasi->id . ' berhasil dibatalkan.');
+    }
+
+    // PATCH /api/reservasi/{id}/status — acc atau tolak oleh admin
+    public function updateStatus(Request $request, string $id)
+    {
+        $request->validate([
+            'status'       => 'required|in:Diproses,Diterima,Selesai,Dibatalkan,Ditolak,Menunggu',
+            'estimasi_hari'=> 'nullable|integer|min:1|max:365',
+        ]);
+
+        $reservasi = Reservasi::findOrFail($id);
+
+        $updates = ['status' => $request->status];
+
+        // Saat admin menerima → hitung estimasi selesai + tanggal kirim untuk non-COD
+        if (in_array($request->status, ['Diproses', 'Diterima'])) {
+            $hari = $request->estimasi_hari ?? $reservasi->estimasi_hari ?? 7;
+            $estimasiSelesai = now()->addDays($hari);
+            $updates['estimasi_hari']    = $hari;
+            $updates['estimasi_selesai'] = $estimasiSelesai->toDateString();
+
+            // Non-COD: berangkat Senin setelah selesai pengerjaan
+            if ($reservasi->metode_pengiriman === 'non-cod') {
+                // Cari Senin terdekat setelah estimasi selesai
+                $senin = $estimasiSelesai->copy()->isMonday()
+                    ? $estimasiSelesai->copy()
+                    : $estimasiSelesai->copy()->next('Monday');
+
+                $kota          = $reservasi->kota_tujuan ?? '';
+                $jarakKm       = $kota ? CheckoutController::hitungJarakPublic($kota) : 400;
+                $hariPerjalanan = CheckoutController::hitungEstimasiHariPublic($jarakKm);
+
+                $updates['jarak_km']              = $jarakKm;
+                $updates['tanggal_kirim']          = $senin->toDateString();
+                $updates['tanggal_estimasi_tiba']  = $senin->copy()->addDays($hariPerjalanan)->toDateString();
+            }
+        }
+
+        $reservasi->update($updates);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Status reservasi diperbarui',
+            'data'    => $reservasi->load(['pelanggan', 'detailReservasis.barang']),
+        ]);
+    }
+
+    // GET /reservasi/{id}/track
+    public function trackReservasi(int $id)
+    {
+        $user      = auth()->user();
+        $pelanggan = Pelanggan::where('user_id', $user->id)->first();
+        if (!$pelanggan) return redirect()->route('reservasi.index');
+
+        $reservasi = Reservasi::with('detailReservasis.barang')
+            ->where('pelanggan_id', $pelanggan->id)
+            ->findOrFail($id);
+
+        $estHari       = $reservasi->estimasi_hari ?? 7;
+        $minAmbilCod   = now()->addDays($estHari)->format('Y-m-d');
+        $seninKirim    = now()->isMonday() && now()->hour < 12
+            ? now()->format('Y-m-d')
+            : now()->next('Monday')->format('Y-m-d');
+
+        return view('reservasi-track', [
+            'reservasi'    => $reservasi,
+            'estHari'      => $estHari,
+            'minAmbilCod'  => $minAmbilCod,
+            'seninKirim'   => $seninKirim,
+            'whatsapp'     => HomeController::getWhatsapp(),
+            'store_name'   => \App\Models\Furniture::value('nama_toko') ?? config('app.name'),
+        ]);
+    }
+
+    // POST /reservasi/{id}/pilih-metode
+    public function pilihMetodeReservasi(Request $request, int $id)
+    {
+        $request->validate([
+            'metode_pengiriman' => 'required|in:cod,non-cod',
+            'tanggal_ambil'     => 'nullable|date',
+        ]);
+
+        $user      = auth()->user();
+        $pelanggan = Pelanggan::where('user_id', $user->id)->first();
+        if (!$pelanggan) abort(403);
+
+        $reservasi = Reservasi::where('pelanggan_id', $pelanggan->id)->findOrFail($id);
+
+        $estHari = $reservasi->estimasi_hari ?? 7;
+
+        if ($request->metode_pengiriman === 'non-cod') {
+            $senin = now()->isMonday() && now()->hour < 12 ? now()->startOfDay() : now()->next('Monday');
+            $reservasi->update([
+                'metode_pengiriman'     => 'non-cod',
+                'tanggal_kirim'         => $senin->toDateString(),
+                'tanggal_estimasi_tiba' => $senin->copy()->addDays(3)->toDateString(),
+            ]);
+            return redirect()->route('reservasi.index', ['tab' => 'riwayat'])
+                ->with('success', 'Metode transfer dipilih. Barang berangkat ' . \Carbon\Carbon::parse($senin)->translatedFormat('d M Y') . '.');
+        } else {
+            $reservasi->update(['metode_pengiriman' => 'cod']);
+            $namaBarang = $reservasi->detailReservasis->first()?->barang?->nama_barang ?? 'pesanan';
+            $pesan = "Halo, saya ingin janjian COD untuk reservasi #{$reservasi->id} ({$namaBarang}) atas nama {$user->name}. Mohon info waktu dan lokasi pengambilan. Terima kasih!";
+            $wa    = 'https://wa.me/' . preg_replace('/\D/', '', HomeController::getWhatsapp()) . '?text=' . urlencode($pesan);
+            return redirect($wa);
+        }
+    }
+
+    // ══════════════════════════════════════════════════════════
+    // ADMIN — API CRUD
+    // ══════════════════════════════════════════════════════════
     public function index()
     {
         $reservasi = Reservasi::with(['pelanggan', 'detailReservasis.barang'])

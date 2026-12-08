@@ -6,8 +6,19 @@ use Illuminate\Database\Eloquent\Model;
 
 class Reservasi extends Model
 {
-    protected $fillable = ['pelanggan_id', 'tanggal_reservasi', 'status', 'stok_dikurangi',];
-    protected $casts = ['stok_dikurangi' => 'boolean',];
+    protected $fillable = ['pelanggan_id', 'tanggal_reservasi', 'catatan', 'status', 'stok_dikurangi',
+                           'estimasi_hari', 'estimasi_selesai', 'tanggal_ambil',
+                           'metode_pengiriman', 'kota_tujuan', 'provinsi_tujuan',
+                           'jarak_km', 'tanggal_kirim', 'tanggal_estimasi_tiba'];
+
+    protected $casts = [
+        'stok_dikurangi'       => 'boolean',
+        'tanggal_reservasi'    => 'datetime',
+        'estimasi_selesai'     => 'date',
+        'tanggal_ambil'        => 'date',
+        'tanggal_kirim'        => 'date',
+        'tanggal_estimasi_tiba'=> 'date',
+    ];
 
     public function pelanggan(){
         return $this->belongsTo(Pelanggan::class);

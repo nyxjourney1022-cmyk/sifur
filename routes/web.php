@@ -13,6 +13,7 @@ use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\ChatController;
+use App\Http\Controllers\ReservasiCustomController;
 use App\Http\Controllers\AdminController;
 use Illuminate\Support\Facades\Route;
 
@@ -58,7 +59,8 @@ Route::middleware('auth')->group(function () {
 // Session ping — extend session saat user masih aktif
 Route::post('/session/ping', function () {
     if (auth()->check()) {
-        session()->regenerate(false); // perbarui last activity
+        // Cukup akses session, Laravel otomatis update last_activity
+        session(['_last_ping' => now()->timestamp]);
         return response()->json(['ok' => true]);
     }
     return response()->json(['ok' => false, 'expired' => true], 401);
@@ -106,10 +108,24 @@ Route::middleware('auth')->group(function () {
     Route::delete('/reviews/{barangId}', [ReviewController::class, 'destroy']);
 
     // Pesanan
-    Route::get('/pesanan',         [OrderController::class, 'index'])->name('pesanan');
-    Route::get('/pesanan/{id}',    [OrderController::class, 'show'])->name('pesanan.show');
-    // ── F9: Batalkan pesanan ──────────────────────────
+    Route::get('/pesanan',              [OrderController::class, 'index'])->name('pesanan');
+    Route::get('/pesanan/{id}',         [OrderController::class, 'show'])->name('pesanan.show');
     Route::post('/pesanan/{id}/cancel', [OrderController::class, 'cancel'])->name('pesanan.cancel');
+    Route::get('/pesanan/{id}/track',          [OrderController::class, 'track'])->name('pesanan.track');
+    Route::post('/pesanan/{id}/pilih-metode',  [OrderController::class, 'pilihMetode'])->name('pesanan.pilih-metode');
+
+    // Reservasi pelanggan
+    Route::get('/reservasi',                      [reservasiController::class, 'showForm'])->name('reservasi.index');
+    Route::post('/reservasi',                     [reservasiController::class, 'storeByUser'])->name('reservasi.store');
+    Route::post('/reservasi/{id}/cancel',         [reservasiController::class, 'cancelByUser'])->name('reservasi.cancel');
+    Route::get('/reservasi/{id}/track',           [reservasiController::class, 'trackReservasi'])->name('reservasi.track');
+    Route::post('/reservasi/{id}/pilih-metode',   [reservasiController::class, 'pilihMetodeReservasi'])->name('reservasi.pilih-metode');
+
+    // Reservasi Custom
+    Route::get('/reservasi/custom',          [ReservasiCustomController::class, 'showForm'])->name('reservasi.custom');
+    Route::post('/reservasi/custom',         [ReservasiCustomController::class, 'store'])->name('reservasi.custom.store');
+    Route::get('/reservasi/custom/riwayat',  [ReservasiCustomController::class, 'riwayat'])->name('reservasi.custom.riwayat');
+    Route::post('/reservasi/custom/{id}/cancel', [ReservasiCustomController::class, 'cancel'])->name('reservasi.custom.cancel');
 });
 
 // ── Chat CS — rate limited ────────────────────────────────────
@@ -120,12 +136,15 @@ Route::middleware('throttle:30,1')->group(function () {
 
 // ── Admin panel (web views) ───────────────────────────────────
 Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(function () {
-    Route::get('/',          [AdminController::class, 'dashboard'])->name('dashboard');
-    Route::get('/barang',    [AdminController::class, 'barang'])->name('barang');
-    Route::get('/kayu',      [AdminController::class, 'kayu'])->name('kayu');
-    Route::get('/reservasi', [AdminController::class, 'reservasi'])->name('reservasi');
-    Route::get('/transaksi', [AdminController::class, 'transaksi'])->name('transaksi');
-    Route::get('/pelanggan', [AdminController::class, 'pelanggan'])->name('pelanggan');
+    Route::get('/',                  [AdminController::class, 'dashboard'])->name('dashboard');
+    Route::get('/barang',            [AdminController::class, 'barang'])->name('barang');
+    Route::get('/kayu',              [AdminController::class, 'kayu'])->name('kayu');
+    Route::get('/reservasi',         [AdminController::class, 'reservasi'])->name('reservasi');
+    Route::get('/transaksi',         [AdminController::class, 'transaksi'])->name('transaksi');
+    Route::get('/pelanggan',         [AdminController::class, 'pelanggan'])->name('pelanggan');
+    Route::get('/reservasi-custom',  [ReservasiCustomController::class, 'adminIndex'])->name('reservasi.custom');
+    Route::patch('/reservasi-custom/{id}', [ReservasiCustomController::class, 'adminUpdate'])->name('reservasi.custom.update');
+    Route::delete('/reservasi-custom/{id}',[ReservasiCustomController::class, 'adminDestroy'])->name('reservasi.custom.destroy');
 });
 
 // ── API: Backend CRUD — admin only ───────────────────────────
@@ -134,6 +153,7 @@ Route::prefix('api')->middleware(['auth', 'admin'])->group(function () {
     Route::post('/reservasi',        [reservasiController::class, 'store']);
     Route::put('/reservasi/{id}',    [reservasiController::class, 'update']);
     Route::delete('/reservasi/{id}', [reservasiController::class, 'destroy']);
+    Route::patch('/reservasi/{id}/status', [reservasiController::class, 'updateStatus']);
 
     Route::get('/barang',            [barangController::class, 'index']);
     Route::post('/barang',           [barangController::class, 'store']);

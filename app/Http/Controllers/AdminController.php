@@ -11,7 +11,7 @@ class AdminController extends Controller
 {
     public function dashboard()
     {
-        return view('admin.dashboard', [
+        return view('admin.dashboard', array_merge($this->baseData(), [
             'stats' => [
                 ['label' => 'Total Barang',         'value' => '48',            'note' => '+3 minggu ini'],
                 ['label' => 'Reservasi Baru',       'value' => '12',            'note' => '5 menunggu diproses'],
@@ -37,12 +37,19 @@ class AdminController extends Controller
                 ['nama' => 'Rudi Hartono', 'tanggal' => '23 Nov 2026', 'status' => 'Selesai'],
                 ['nama' => 'Dewi Lestari', 'tanggal' => '22 Nov 2026', 'status' => 'Dibatalkan'],
             ],
-        ]);
+        ]));
     }
 
-    public function barang()    { return view('admin.barang'); }
-    public function kayu()      { return view('admin.kayu'); }
-    public function reservasi() { return view('admin.reservasi'); }
+    public function barang()    { return view('admin.barang',    $this->baseData()); }
+    public function kayu()      { return view('admin.kayu',       $this->baseData()); }
+    public function reservasi() { return view('admin.reservasi',  $this->baseData()); }
+
+    private function baseData(): array
+    {
+        return [
+            'pendingReservasi' => \App\Models\Reservasi::where('status', 'Menunggu')->count(),
+        ];
+    }
 
     public function transaksi()
     {
@@ -63,7 +70,7 @@ class AdminController extends Controller
              'status' => 'Lunas', 'metode' => 'Transfer BRI', 'dibayar' => '18 Nov 2026 16:42',
              'items' => [['nama' => 'Tempat Tidur Jati Queen', 'qty' => 1, 'harga' => 5200000]]],
         ];
-        return view('admin.transaksi', compact('transaksi'));
+        return view('admin.transaksi', array_merge($this->baseData(), compact('transaksi')));
     }
 
     public function pelanggan()
@@ -80,6 +87,6 @@ class AdminController extends Controller
             ['id' => 5, 'nama' => 'Agus Prasetyo', 'no_tlp' => '0878-4433-2211', 'alamat' => 'Jl. Ahmad Yani No. 31, Demak', 'bergabung' => 'Okt 2026',
              'riwayat' => [['kode' => 'TRX-1038', 'tanggal' => '18 Nov 2026', 'total' => 5200000, 'status' => 'Lunas']]],
         ];
-        return view('admin.pelanggan', compact('pelanggan'));
+        return view('admin.pelanggan', array_merge($this->baseData(), compact('pelanggan')));
     }
 }

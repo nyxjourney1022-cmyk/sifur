@@ -16,14 +16,16 @@
 <body class="bg-cream text-ink font-sans antialiased">
 @php
     $menu = [
-        ['admin.dashboard', 'Dashboard',  'M3 12l9-9 9 9M5 10v10h5v-6h4v6h5V10'],
-        ['admin.barang',    'Barang',     'M20 7l-8-4-8 4v10l8 4 8-4V7zM4 7l8 4 8-4M12 11v10'],
-        ['admin.kayu',      'Jenis Kayu', 'M12 3v18M5 8c0-3 3-5 7-5s7 2 7 5-3 5-7 5-7-2-7-5z'],
-        ['admin.reservasi', 'Reservasi',  'M8 7V3m8 4V3M4 11h16M5 5h14a1 1 0 011 1v14a1 1 0 01-1 1H5a1 1 0 01-1-1V6a1 1 0 011-1z'],
-        ['admin.transaksi', 'Transaksi',  'M3 10h18M5 6h14a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2z'],
-        ['admin.pelanggan', 'Pelanggan',  'M17 20v-2a4 4 0 00-4-4H7a4 4 0 00-4 4v2M10 10a4 4 0 100-8 4 4 0 000 8zM21 20v-2a4 4 0 00-3-3.9'],
+        ['admin.dashboard',         'Dashboard',       'M3 12l9-9 9 9M5 10v10h5v-6h4v6h5V10'],
+        ['admin.barang',            'Barang',          'M20 7l-8-4-8 4v10l8 4 8-4V7zM4 7l8 4 8-4M12 11v10'],
+        ['admin.kayu',              'Jenis Kayu',      'M12 3v18M5 8c0-3 3-5 7-5s7 2 7 5-3 5-7 5-7-2-7-5z'],
+        ['admin.reservasi',         'Reservasi',       'M8 7V3m8 4V3M4 11h16M5 5h14a1 1 0 011 1v14a1 1 0 01-1 1H5a1 1 0 01-1-1V6a1 1 0 011-1z'],
+        ['admin.reservasi.custom',  'Pesanan Custom',  'M9.53 16.122a3 3 0 00-5.78 1.128 2.25 2.25 0 01-2.4 2.245 4.5 4.5 0 008.4-2.245c0-.399-.078-.78-.22-1.128zm0 0a15.998 15.998 0 003.388-1.62m-5.043-.025a15.994 15.994 0 011.622-3.395m3.42 3.42a15.995 15.995 0 004.764-4.648l3.876-5.814a1.151 1.151 0 00-1.597-1.597L14.146 6.32a15.996 15.996 0 00-4.649 4.763m3.42 3.42a6.776 6.776 0 00-3.42-3.42'],
+        ['admin.transaksi',         'Transaksi',       'M3 10h18M5 6h14a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2z'],
+        ['admin.pelanggan',         'Pelanggan',       'M17 20v-2a4 4 0 00-4-4H7a4 4 0 00-4 4v2M10 10a4 4 0 100-8 4 4 0 000 8zM21 20v-2a4 4 0 00-3-3.9'],
     ];
-    $admin = auth()->user();
+    $admin          = auth()->user();
+    $pendingCount   = $pendingReservasi ?? \App\Models\Reservasi::where('status', 'Menunggu')->count();
 @endphp
 
 {{-- Overlay (ponsel) --}}
@@ -37,15 +39,20 @@
     </div>
     <nav class="flex-1 p-3 space-y-1 text-sm overflow-y-auto">
         @foreach($menu as [$route, $label, $icon])
-    <a href="{{ route($route) }}"
-       class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm mb-0.5"
-       style="{{ request()->routeIs($route) ? 'background:#2e2010; color:#ffffff; font-weight:600;' : 'color:#ffffff;' }}">
-                <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="{{ $icon }}"/></svg>
-                {{ $label }}
-            </a>
+        <a href="{{ route($route) }}"
+           class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm mb-0.5"
+           style="{{ request()->routeIs($route) ? 'background:#2e2010; color:#ffffff; font-weight:600;' : 'color:#ffffff;' }}">
+            <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="{{ $icon }}"/></svg>
+            <span class="flex-1">{{ $label }}</span>
+            @if($route === 'admin.reservasi' && $pendingCount > 0)
+            <span class="ml-auto min-w-[20px] h-5 px-1.5 bg-amber-400 text-ink text-[11px] font-bold rounded-full flex items-center justify-center leading-none">
+                {{ $pendingCount > 99 ? '99+' : $pendingCount }}
+            </span>
+            @endif
+        </a>
         @endforeach
     </nav>
-    <a href="{{ route('home') }}" class="m-3 px-3 py-2.5 rounded-lg text-sm hover:bg-white/10">↗ Lihat Toko</a>
+    <a href="{{ route('home') }}" class="m-3 px-3 py-2.5 rounded-lg text-sm hover:bg-white/10 " style="color:#ffffff">↗ Lihat Toko</a>
 </aside>
 
 <div class="main-wrap min-h-screen flex flex-col">
@@ -119,7 +126,8 @@ const openModal  = id => { const m = document.getElementById(id); m.classList.re
 const closeModal = id => { const m = document.getElementById(id); m.classList.add('hidden'); m.classList.remove('flex'); };
 const BADGE = {
     'Menunggu':'bg-amber-100 text-amber-800', 'Diproses':'bg-blue-100 text-blue-800',
-    'Selesai':'bg-green-100 text-green-800', 'Dibatalkan':'bg-red-100 text-red-800',
+    'Diterima':'bg-indigo-100 text-indigo-800', 'Selesai':'bg-green-100 text-green-800',
+    'Dibatalkan':'bg-red-100 text-red-800', 'Ditolak':'bg-red-100 text-red-800',
     'Lunas':'bg-green-100 text-green-800', 'Menunggu Pembayaran':'bg-amber-100 text-amber-800',
 };
 const badge = s => `<span class="px-2 py-0.5 rounded-full text-xs whitespace-nowrap ${BADGE[s] || 'bg-sand'}">${esc(s)}</span>`;
