@@ -114,18 +114,18 @@ Route::middleware('auth')->group(function () {
     Route::get('/pesanan/{id}/track',          [OrderController::class, 'track'])->name('pesanan.track');
     Route::post('/pesanan/{id}/pilih-metode',  [OrderController::class, 'pilihMetode'])->name('pesanan.pilih-metode');
 
+    // Reservasi Custom — HARUS sebelum /reservasi/{id}/...
+    Route::get('/reservasi/custom',              [ReservasiCustomController::class, 'showForm'])->name('reservasi.custom');
+    Route::post('/reservasi/custom',             [ReservasiCustomController::class, 'store'])->name('reservasi.custom.store');
+    Route::get('/reservasi/custom/riwayat',      [ReservasiCustomController::class, 'riwayat'])->name('reservasi.custom.riwayat');
+    Route::post('/reservasi/custom/{id}/cancel', [ReservasiCustomController::class, 'cancel'])->name('reservasi.custom.cancel');
+
     // Reservasi pelanggan
     Route::get('/reservasi',                      [reservasiController::class, 'showForm'])->name('reservasi.index');
     Route::post('/reservasi',                     [reservasiController::class, 'storeByUser'])->name('reservasi.store');
     Route::post('/reservasi/{id}/cancel',         [reservasiController::class, 'cancelByUser'])->name('reservasi.cancel');
     Route::get('/reservasi/{id}/track',           [reservasiController::class, 'trackReservasi'])->name('reservasi.track');
     Route::post('/reservasi/{id}/pilih-metode',   [reservasiController::class, 'pilihMetodeReservasi'])->name('reservasi.pilih-metode');
-
-    // Reservasi Custom
-    Route::get('/reservasi/custom',          [ReservasiCustomController::class, 'showForm'])->name('reservasi.custom');
-    Route::post('/reservasi/custom',         [ReservasiCustomController::class, 'store'])->name('reservasi.custom.store');
-    Route::get('/reservasi/custom/riwayat',  [ReservasiCustomController::class, 'riwayat'])->name('reservasi.custom.riwayat');
-    Route::post('/reservasi/custom/{id}/cancel', [ReservasiCustomController::class, 'cancel'])->name('reservasi.custom.cancel');
 });
 
 // ── Chat CS — rate limited ────────────────────────────────────
