@@ -82,7 +82,27 @@ class AdminController extends Controller
             ->latest('tanggal_transaksi')
             ->paginate(15);
 
-        return view('admin.transaksi', array_merge($this->baseData(), compact('transaksi')));
+        $transaksiJson = $transaksi->map(function ($t) {
+            return [
+                'id'        => $t->id,
+                'pelanggan' => $t->pelanggan->nama ?? '-',
+                'no_tlp'    => $t->pelanggan->no_tlp ?? '-',
+                'tanggal'   => $t->tanggal_transaksi
+                    ? \Carbon\Carbon::parse($t->tanggal_transaksi)->translatedFormat('d M Y')
+                    : '-',
+                'total'     => (float) ($t->total_harga ?? 0),
+                'items'     => $t->detailTransaksis->map(function ($d) {
+                    return [
+                        'nama'     => $d->barang->nama_barang ?? '-',
+                        'qty'      => $d->jumlah ?? 0,
+                        'harga'    => (float) ($d->harga_satuan ?? 0),
+                        'subtotal' => (float) ($d->subtotal ?? (($d->jumlah ?? 0) * ($d->harga_satuan ?? 0))),
+                    ];
+                })->values(),
+            ];
+        })->values();
+
+        return view('admin.transaksi', array_merge($this->baseData(), compact('transaksi', 'transaksiJson')));
     }
 
     public function pelanggan()
@@ -92,7 +112,37 @@ class AdminController extends Controller
             ->latest()
             ->paginate(15);
 
-        return view('admin.pelanggan', array_merge($this->baseData(), compact('pelanggan')));
+        // Pre-serialize untuk view — hindari nested fn() di @json() Blade
+        $pelangganJson = $pelanggan->map(function ($p) {
+            return [
+                'id'               => $p->id,
+                'nama'             => $p->nama,
+                'no_tlp'           => $p->no_tlp,
+                'alamat'           => $p->alamat,
+                'reservasis_count' => $p->reservasis_count,
+                'transaksis_count' => $p->transaksis_count,
+                'reservasis'       => $p->reservasis->map(function ($r) {
+                    return [
+                        'id'      => $r->id,
+                        'tanggal' => $r->tanggal_reservasi
+                            ? \Carbon\Carbon::parse($r->tanggal_reservasi)->translatedFormat('d M Y')
+                            : '-',
+                        'status'  => $r->status,
+                    ];
+                })->values(),
+                'transaksis'       => $p->transaksis->map(function ($t) {
+                    return [
+                        'id'      => $t->id,
+                        'tanggal' => $t->tanggal_transaksi
+                            ? \Carbon\Carbon::parse($t->tanggal_transaksi)->translatedFormat('d M Y')
+                            : '-',
+                        'total'   => (float) ($t->total_harga ?? 0),
+                    ];
+                })->values(),
+            ];
+        })->values();
+
+        return view('admin.pelanggan', array_merge($this->baseData(), compact('pelanggan', 'pelangganJson')));
     }
 
     private function baseData(): array

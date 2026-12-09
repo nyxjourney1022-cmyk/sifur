@@ -56,26 +56,7 @@
 </div>
 
 <script>
-const pelangganData = @json($pelanggan->map(fn($p) => [
-    'id'      => $p->id,
-    'nama'    => $p->nama,
-    'no_tlp'  => $p->no_tlp,
-    'alamat'  => $p->alamat,
-    'reservasis_count' => $p->reservasis_count,
-    'transaksis_count' => $p->transaksis_count,
-    'reservasis' => $p->reservasis->map(fn($r) => [
-        'id'      => $r->id,
-        'tanggal' => \Carbon\Carbon::parse($r->tanggal_reservasi)->translatedFormat('d M Y'),
-        'status'  => $r->status,
-    ]),
-    'transaksis' => $p->transaksis->map(fn($t) => [
-        'id'      => $t->id,
-        'tanggal' => $t->tanggal_transaksi
-            ? \Carbon\Carbon::parse($t->tanggal_transaksi)->translatedFormat('d M Y')
-            : '-',
-        'total'   => (float) ($t->total_harga ?? 0),
-    ]),
-]));
+const pelangganData = {!! json_encode($pelangganJson) !!};
 
 function filterTable() {
     const q = document.getElementById('q').value.toLowerCase();

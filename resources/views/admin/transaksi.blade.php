@@ -49,19 +49,7 @@
 
 {{-- Data JSON untuk modal --}}
 <script>
-const transaksiData = @json($transaksi->map(fn($t) => [
-    'id'        => $t->id,
-    'pelanggan' => $t->pelanggan->nama ?? '-',
-    'no_tlp'    => $t->pelanggan->no_tlp ?? '-',
-    'tanggal'   => \Carbon\Carbon::parse($t->tanggal_transaksi)->translatedFormat('d M Y'),
-    'total'     => (float) ($t->total_harga ?? 0),
-    'items'     => $t->detailTransaksis->map(fn($d) => [
-        'nama'    => $d->barang->nama_barang ?? '-',
-        'qty'     => $d->jumlah ?? 0,
-        'harga'   => (float) ($d->harga_satuan ?? 0),
-        'subtotal'=> (float) ($d->subtotal ?? ($d->jumlah * ($d->harga_satuan ?? 0))),
-    ])->values(),
-])->values());
+const transaksiData = {!! json_encode($transaksiJson) !!};
 
 function filterTable() {
     const q = document.getElementById('q').value.toLowerCase();
