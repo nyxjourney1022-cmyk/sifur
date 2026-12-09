@@ -178,76 +178,82 @@
         showPanel('panel-info');
     }
 
-    // ── Custom marker: foto bulat + garis + titik (seperti referensi) ──
-    function makePhotoMarker(nama, data, latlng) {
-        const fotoUrl  = data?.foto_url ?? null;
-        const warna    = data?.warna ?? '#8A5A3B';
-        const lineH    = 28; // panjang garis
-        const circleD  = 42; // diameter lingkaran foto
-        const dotD     = 7;  // diameter titik bawah
-        const totalH   = circleD + lineH + dotD;
+    // ── Custom marker: foto offset di luar polygon + garis ke titik ──
+    // anchorLatLng = titik di centroid polygon (ujung garis)
+    // fotoLatLng   = posisi foto di luar polygon
+    function makePhotoMarker(nama, data, anchorLatLng, fotoLatLng) {
+        const fotoUrl = data?.foto_url ?? null;
+        const warna   = data?.warna ?? '#8A5A3B';
+        const circleD = 40;
 
+        // Foto marker — hanya lingkaran, tidak ada garis di sini
+        // Garis digambar via L.polyline terpisah
         const html = `
             <div style="
-                position:relative;
-                width:${circleD}px;
-                height:${totalH}px;
-                display:flex;
-                flex-direction:column;
-                align-items:center;
-                filter:drop-shadow(0 2px 5px rgba(0,0,0,.35));
+                width:${circleD}px; height:${circleD}px;
+                border-radius:50%;
+                border:2.5px solid ${warna};
+                background:#2A2420;
+                overflow:hidden;
+                box-shadow:0 2px 10px rgba(0,0,0,.5);
                 cursor:pointer;
-            ">
-                <!-- Lingkaran foto -->
-                <div style="
-                    width:${circleD}px; height:${circleD}px;
-                    border-radius:50%;
-                    border:2.5px solid ${warna};
-                    background:#fff;
-                    overflow:hidden;
-                    flex-shrink:0;
-                    box-shadow:0 2px 8px rgba(0,0,0,.3);
-                ">
-                    ${fotoUrl
-                        ? `<img src="${fotoUrl}" style="width:100%;height:100%;object-fit:cover;">`
-                        : `<div style="
-                                width:100%;height:100%;
-                                background:${warna}22;
-                                display:flex;align-items:center;justify-content:center;
-                                font-size:16px;
-                            ">🪵</div>`
-                    }
-                </div>
-                <!-- Garis vertikal -->
-                <div style="
-                    width:2px;
-                    height:${lineH}px;
-                    background:${warna};
-                    flex-shrink:0;
-                "></div>
-                <!-- Titik -->
-                <div style="
-                    width:${dotD}px; height:${dotD}px;
-                    border-radius:50%;
-                    background:${warna};
-                    flex-shrink:0;
-                "></div>
+                pointer-events:all;
+                transition:transform .15s, box-shadow .15s;
+            "
+                onmouseenter="this.style.transform='scale(1.12)';this.style.boxShadow='0 4px 16px rgba(0,0,0,.6)'"
+                onmouseleave="this.style.transform='';this.style.boxShadow='0 2px 10px rgba(0,0,0,.5)'"
+            >
+                ${fotoUrl
+                    ? `<img src="${fotoUrl}" style="width:100%;height:100%;object-fit:cover;">`
+                    : `<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:16px;">🪵</div>`
+                }
             </div>`;
 
         const icon = L.divIcon({
             html,
-            className:   '',
-            iconSize:    [circleD, totalH],
-            iconAnchor:  [circleD / 2, totalH],  // anchor di titik bawah
-            popupAnchor: [0, -totalH],
+            className:  '',
+            iconSize:   [circleD, circleD],
+            iconAnchor: [circleD / 2, circleD / 2],
         });
 
-        const marker = L.marker(latlng, { icon, zIndexOffset: 100 });
-        marker.on('mouseover', () => updatePanel(nama));
-        marker.on('click', () => {
-            if (data) window.location.href = `/kerajinan/${data.slug}`;
-            else updatePanel(nama);
+        // Marker foto
+        const marker = L.marker(fotoLatLng, { icon, zIndexOffset: 200, interactive: false });
+
+        // Titik kecil di centroid polygon
+        const dot = L.circleMarker(anchorLatLng, {
+            radius:      4,
+            color:       warna,
+            fillColor:   warna,
+            fillOpacity: 1,
+            weight:      0,
+            interactive: false,
         });
+
+        // Garis dari centroid ke foto
+        const line = L.polyline([anchorLatLng, fotoLatLng], {
+            color:       warna,
+            weight:      1.5,
+            opacity:     0.85,
+            dashArray:   null,
+            interactive: false,
+        });
+
+        // Event hanya di lingkaran foto
+        marker.on('add', () => {
+            const el = marker.getElement();
+            if (!el) return;
+            const circle = el.querySelector('div');
+            if (!circle) return;
+            circle.addEventListener('mouseenter', () => updatePanel(nama));
+            circle.addEventListener('click', (e) => {
+                e.stopPropagation();
+                if (data) window.location.href = `/kerajinan/${data.slug}`;
+                else updatePanel(nama);
+            });
+        });
+
+        // Return array layer supaya semua bisa di-addTo
+        marker._extraLayers = [dot, line];
         return marker;
     }
     function styleOf(nama, selected) {
@@ -312,29 +318,79 @@
         // Fit ke daratan utama (exclude Karimunjawa yang jauh di laut)
         const mainlandFeatures = {
             type: 'FeatureCollection',
-            features: geojson.features.filter(f =>
-                f.properties.name !== 'Karimunjawa'
-            )
+            features: geojson.features.filter(f => f.properties.name !== 'Karimunjawa')
         };
         const mainlandLayer = L.geoJSON(mainlandFeatures);
         const bounds = mainlandLayer.getBounds();
         map.fitBounds(bounds, { padding: [24, 24] });
         map.setMaxBounds(bounds.pad(0.4));
 
-        // ── Tambah marker foto di centroid tiap kecamatan ─────
-        // (exclude Karimunjawa — ditangani oleh inset)
+        // Fix peta tidak penuh — invalidate size setelah render
+        setTimeout(() => map.invalidateSize(), 100);
+
+        // ── Marker foto: letakkan di LUAR bounding box polygon ──
+        // Tiap kecamatan dicek bounds-nya, foto ditaruh di kiri/kanan/atas sesuai posisi
+        const mapBounds = bounds;
+        const mapCenter = bounds.getCenter();
+
         geojson.features
             .filter(f => f.properties.name !== 'Karimunjawa')
             .forEach(f => {
                 const nama = f.properties.name;
                 const data = kerajinanMap[nama];
-                if (!data) return; // skip kalau belum ada data
+                if (!data) return;
 
-                // Hitung centroid dari bounding box feature
-                const fl    = L.geoJSON(f);
-                const c     = fl.getBounds().getCenter();
-                const marker = makePhotoMarker(nama, data, c);
+                const fl       = L.geoJSON(f);
+                const fb       = fl.getBounds();
+                const fCenter  = fb.getCenter();
+
+                // Tentukan arah offset: ke sisi yang paling dekat tepi peta
+                // agar foto keluar dari wilayah ke area kosong
+                const dLeft   = fCenter.lng - mapBounds.getWest();
+                const dRight  = mapBounds.getEast() - fCenter.lng;
+                const dTop    = mapBounds.getNorth() - fCenter.lat;
+                const dBottom = fCenter.lat - mapBounds.getSouth();
+
+                // Offset dalam derajat — foto ditempatkan di luar polygon
+                const lngSpan = fb.getEast() - fb.getWest();
+                const latSpan = fb.getNorth() - fb.getSouth();
+                const offLng  = lngSpan * 0.9 + 0.015;
+                const offLat  = latSpan * 0.9 + 0.012;
+
+                let markerLat, markerLng;
+
+                // Pilih sisi paling dekat tepi peta → ke situ foto digeser
+                const minD = Math.min(dLeft, dRight, dTop, dBottom);
+                if (minD === dRight) {
+                    // Geser ke kanan (timur)
+                    markerLng = fb.getEast() + offLng;
+                    markerLat = fCenter.lat;
+                } else if (minD === dLeft) {
+                    // Geser ke kiri (barat)
+                    markerLng = fb.getWest() - offLng;
+                    markerLat = fCenter.lat;
+                } else if (minD === dTop) {
+                    // Geser ke atas (utara)
+                    markerLat = fb.getNorth() + offLat;
+                    markerLng = fCenter.lng;
+                } else {
+                    // Geser ke bawah (selatan)
+                    markerLat = fb.getSouth() - offLat;
+                    markerLng = fCenter.lng;
+                }
+
+                // Clamp supaya marker tidak keluar dari maxBounds
+                markerLat = Math.min(Math.max(markerLat, mapBounds.getSouth() - 0.05), mapBounds.getNorth() + 0.05);
+                markerLng = Math.min(Math.max(markerLng, mapBounds.getWest()  - 0.05), mapBounds.getEast()  + 0.05);
+
+                // Titik anchor di centroid polygon, foto di luar
+                const marker = makePhotoMarker(nama, data,
+                    [fCenter.lat, fCenter.lng],
+                    [markerLat,  markerLng]
+                );
                 marker.addTo(map);
+                // Tambah garis dan titik ke map
+                marker._extraLayers?.forEach(l => l.addTo(map));
             });
 
         // ── Karimunjawa inset di sudut kiri atas ─────────────
