@@ -12,20 +12,22 @@
 @endphp
 
 <div class="group bg-cream rounded-3xl overflow-hidden hover:shadow-xl hover:-translate-y-1 transition-all duration-300">
-    {{-- Image --}}
-    <a href="{{ route('produk.show', data_get($product, 'id')) }}" class="block w-full {{ $imgH }} bg-sand overflow-hidden relative">
-        @if(data_get($product, 'image'))
-            <img src="{{ data_get($product, 'image') }}"
-                 alt="{{ data_get($product, 'name') }}"
-                 class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
-        @else
-            <div class="w-full h-full flex items-end justify-center pb-6 bg-gradient-to-br from-sand to-[#ddd0bc]">
-                <div class="w-3/5 h-24 bg-wood/70 rounded-t-2xl rounded-b-lg"></div>
-            </div>
-        @endif
+    {{-- Image + hover actions --}}
+    <div class="relative w-full {{ $imgH }}">
+        <a href="{{ route('produk.show', data_get($product, 'id')) }}" class="block w-full h-full bg-sand overflow-hidden">
+            @if(data_get($product, 'image'))
+                <img src="{{ data_get($product, 'image') }}"
+                     alt="{{ data_get($product, 'name') }}"
+                     class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
+            @else
+                <div class="w-full h-full flex items-end justify-center pb-6 bg-gradient-to-br from-sand to-[#ddd0bc]">
+                    <div class="w-3/5 h-24 bg-wood/70 rounded-t-2xl rounded-b-lg"></div>
+                </div>
+            @endif
+        </a>
 
         {{-- Badges --}}
-        <div class="absolute top-3 left-3 flex flex-col gap-1.5">
+        <div class="absolute top-3 left-3 flex flex-col gap-1.5 pointer-events-none">
             @if(data_get($product, 'stok') <= 3 && data_get($product, 'stok') > 0)
             <span class="bg-amber-500 text-white text-[10px] font-bold px-2.5 py-1 rounded-full tracking-wide">
                 STOK TERBATAS
@@ -38,9 +40,8 @@
             @endif
         </div>
 
-        {{-- Hover actions --}}
-        <div class="absolute bottom-3 right-3 flex gap-2">
-            {{-- Wishlist --}}
+        {{-- Hover actions — di luar <a> supaya tidak terpotong overflow --}}
+        <div class="absolute bottom-3 right-3 flex gap-2 z-10">
             @auth
             <button onclick="toggleWishlist({{ data_get($product, 'id') }}, this)"
                     data-id="{{ data_get($product, 'id') }}"
@@ -52,7 +53,6 @@
             </button>
             @endauth
 
-            {{-- Add to Cart --}}
             @if(data_get($product, 'stok') > 0)
             <button onclick="CartDrawer.add({{ data_get($product, 'id') }})"
                     class="w-9 h-9 bg-wood/90 hover:bg-wood backdrop-blur-sm rounded-full flex items-center justify-center shadow-md opacity-0 group-hover:opacity-100 translate-y-2 group-hover:translate-y-0 transition-all duration-200"
@@ -63,7 +63,6 @@
             </button>
             @endif
 
-            {{-- WA Quick --}}
             <a href="https://wa.me/{{ $wa }}?text={{ urlencode('Halo, saya tertarik dengan produk ' . data_get($product, 'name') . '. Apakah masih tersedia?') }}"
                target="_blank"
                class="w-9 h-9 bg-white/90 backdrop-blur-sm rounded-full flex items-center justify-center shadow-md opacity-0 group-hover:opacity-100 translate-y-2 group-hover:translate-y-0 transition-all duration-200 delay-75 hover:bg-green-50"
@@ -73,7 +72,7 @@
                 </svg>
             </a>
         </div>
-    </a>
+    </div>
 
     {{-- Info --}}
     <div class="p-5">

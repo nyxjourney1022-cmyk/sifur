@@ -70,8 +70,10 @@ const pelangganData = @json($pelanggan->map(fn($p) => [
     ]),
     'transaksis' => $p->transaksis->map(fn($t) => [
         'id'      => $t->id,
-        'tanggal' => \Carbon\Carbon::parse($t->tanggal_transaksi)->translatedFormat('d M Y'),
-        'total'   => $t->total_harga,
+        'tanggal' => $t->tanggal_transaksi
+            ? \Carbon\Carbon::parse($t->tanggal_transaksi)->translatedFormat('d M Y')
+            : '-',
+        'total'   => (float) ($t->total_harga ?? 0),
     ]),
 ]));
 

@@ -196,9 +196,6 @@
         const coordAsal   = [-6.5897, 110.6677];
         const coordTujuan = COORDS[tujuanKey] ?? coordAsal;
 
-        const trukLat = coordAsal[0] + (coordTujuan[0] - coordAsal[0]) * progres;
-        const trukLng = coordAsal[1] + (coordTujuan[1] - coordAsal[1]) * progres;
-
         const map = L.map('map').setView([
             (coordAsal[0] + coordTujuan[0]) / 2,
             (coordAsal[1] + coordTujuan[1]) / 2,
@@ -209,28 +206,70 @@
             maxZoom: 18,
         }).addTo(map);
 
-        L.polyline([coordAsal, coordTujuan], { color:'#ef4444', weight:4, opacity:0.6, dashArray:'10,7' }).addTo(map);
+        // ── Routing via OSRM (jalan asli, gratis, tanpa API key) ──────
+        const osrmUrl = `https://router.project-osrm.org/route/v1/driving/${coordAsal[1]},${coordAsal[0]};${coordTujuan[1]},${coordTujuan[0]}?overview=full&geometries=geojson`;
 
-        if (progres > 0) {
-            L.polyline([coordAsal, [trukLat, trukLng]], { color:'#8A5A3B', weight:5, opacity:1 }).addTo(map);
+        fetch(osrmUrl)
+            .then(r => r.json())
+            .then(data => {
+                const coords = data.routes?.[0]?.geometry?.coordinates;
+                if (!coords || !coords.length) throw new Error('no route');
+
+                // Convert [lng,lat] → [lat,lng] untuk Leaflet
+                const latLngs = coords.map(c => [c[1], c[0]]);
+
+                // Panjang total dan split titik truk
+                const totalPoints = latLngs.length;
+                const trukIdx     = Math.min(Math.floor(progres * totalPoints), totalPoints - 1);
+
+                // Jalur penuh (merah tipis)
+                L.polyline(latLngs, {
+                    color: '#ef4444', weight: 5, opacity: 0.7,
+                }).addTo(map);
+
+                // Jalur sudah dilalui (coklat tebal)
+                if (progres > 0 && trukIdx > 0) {
+                    L.polyline(latLngs.slice(0, trukIdx + 1), {
+                        color: '#8A5A3B', weight: 6, opacity: 1,
+                    }).addTo(map);
+                }
+
+                // Marker & truk
+                _addMarkers(map, latLngs[trukIdx], progres);
+
+                map.fitBounds(L.polyline(latLngs).getBounds(), { padding: [50, 50] });
+            })
+            .catch(() => {
+                // Fallback: garis lurus kalau OSRM gagal
+                L.polyline([coordAsal, coordTujuan], {
+                    color: '#ef4444', weight: 5, opacity: 0.7,
+                }).addTo(map);
+
+                const trukLat = coordAsal[0] + (coordTujuan[0] - coordAsal[0]) * progres;
+                const trukLng = coordAsal[1] + (coordTujuan[1] - coordAsal[1]) * progres;
+                _addMarkers(map, [trukLat, trukLng], progres);
+                map.fitBounds([coordAsal, coordTujuan], { padding: [60, 60] });
+            });
+
+        function _addMarkers(map, trukPos, progres) {
+            L.circleMarker(coordAsal, { radius:9, fillColor:'#22c55e', color:'#fff', weight:2, fillOpacity:1 })
+                .addTo(map).bindPopup('<b>Jepara</b> — Gudang SIFUR');
+            L.circleMarker(coordTujuan, { radius:9, fillColor:'#ef4444', color:'#fff', weight:2, fillOpacity:1 })
+                .addTo(map).bindPopup('<b>{{ $kotaTujuan }}</b> — Tujuan');
+
+            if (progres > 0 && progres < 1) {
+                L.marker(trukPos, {
+                    icon: L.divIcon({
+                        html: '<div style="font-size:28px;line-height:1;filter:drop-shadow(0 2px 6px rgba(0,0,0,.5))">🚛</div>',
+                        iconSize:[32,32], iconAnchor:[16,16], className:'',
+                    }),
+                }).addTo(map).bindPopup('Estimasi posisi — {{ round($progres * 100) }}% perjalanan');
+            } else if (progres >= 1) {
+                L.marker(coordTujuan, {
+                    icon: L.divIcon({ html:'<div style="font-size:26px">📦</div>', iconSize:[30,30], iconAnchor:[15,15], className:'' }),
+                }).addTo(map).bindPopup('Paket sudah tiba!');
+            }
         }
-
-        L.circleMarker(coordAsal, { radius:9, fillColor:'#22c55e', color:'#fff', weight:2, fillOpacity:1 })
-            .addTo(map).bindPopup('<b>Jepara</b> — Gudang SIFUR');
-        L.circleMarker(coordTujuan, { radius:9, fillColor:'#ef4444', color:'#fff', weight:2, fillOpacity:1 })
-            .addTo(map).bindPopup('<b>{{ $kotaTujuan }}</b> — Tujuan');
-
-        if (progres > 0 && progres < 1) {
-            L.marker([trukLat, trukLng], {
-                icon: L.divIcon({ html:'<div style="font-size:30px;line-height:1;filter:drop-shadow(0 2px 6px rgba(0,0,0,.5))">🚛</div>', iconSize:[34,34], iconAnchor:[17,17], className:'' }),
-            }).addTo(map).bindPopup('Estimasi posisi — {{ round($progres * 100) }}% perjalanan');
-        } else if (progres >= 1) {
-            L.marker(coordTujuan, {
-                icon: L.divIcon({ html:'<div style="font-size:28px">📦</div>', iconSize:[32,32], iconAnchor:[16,16], className:'' }),
-            }).addTo(map).bindPopup('Paket sudah tiba!');
-        }
-
-        map.fitBounds([coordAsal, coordTujuan], { padding:[60,60] });
     });
     </script>
     @endpush

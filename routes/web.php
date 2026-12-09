@@ -126,6 +126,8 @@ Route::middleware('auth')->group(function () {
     Route::post('/reservasi/{id}/cancel',         [reservasiController::class, 'cancelByUser'])->name('reservasi.cancel');
     Route::get('/reservasi/{id}/track',           [reservasiController::class, 'trackReservasi'])->name('reservasi.track');
     Route::post('/reservasi/{id}/pilih-metode',   [reservasiController::class, 'pilihMetodeReservasi'])->name('reservasi.pilih-metode');
+    Route::get('/reservasi/{id}/bayar',           [reservasiController::class, 'showBayar'])->name('reservasi.bayar.show');
+    Route::post('/reservasi/{id}/bayar',          [reservasiController::class, 'konfirmasiBayar'])->name('reservasi.bayar');
 });
 
 // ── Chat CS — rate limited ────────────────────────────────────
@@ -148,7 +150,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
 });
 
 // ── API: Backend CRUD — admin only ───────────────────────────
-Route::prefix('api')->middleware(['auth', 'admin'])->group(function () {
+Route::prefix('api')->middleware(['web', 'auth', 'admin'])->group(function () {
     Route::get('/reservasi',         [reservasiController::class, 'index']);
     Route::post('/reservasi',        [reservasiController::class, 'store']);
     Route::put('/reservasi/{id}',    [reservasiController::class, 'update']);

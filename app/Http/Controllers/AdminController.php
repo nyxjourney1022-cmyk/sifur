@@ -26,7 +26,7 @@ class AdminController extends Controller
             $nilai = Transaksi::whereMonth('tanggal_transaksi', $bulan->month)
                         ->whereYear('tanggal_transaksi', $bulan->year)
                         ->sum('total_harga');
-            return ['bulan' => $bulan->translatedFormat('M'), 'nilai' => round($nilai / 1000000, 1)];
+            return ['bulan' => $bulan->translatedFormat('M Y'), 'nilai' => (float) round($nilai / 1000000, 1)];
         });
 
         // Distribusi kategori barang

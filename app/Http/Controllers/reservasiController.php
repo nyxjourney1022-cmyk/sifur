@@ -212,7 +212,8 @@ class reservasiController extends Controller
         return response()->json([
             'success' => true,
             'message' => 'Status reservasi diperbarui',
-            'data'    => $reservasi->load(['pelanggan', 'detailReservasis.barang']),
+            'data'    => $reservasi->fresh()->load(['pelanggan', 'detailReservasis.barang']),
+            'sudah_dibayar' => (bool) $reservasi->fresh()->sudah_dibayar,
         ]);
     }
 
@@ -275,6 +276,54 @@ class reservasiController extends Controller
             $wa    = 'https://wa.me/' . preg_replace('/\D/', '', HomeController::getWhatsapp()) . '?text=' . urlencode($pesan);
             return redirect($wa);
         }
+    }
+
+    // GET /reservasi/{id}/bayar — halaman QRIS
+    public function showBayar(int $id)
+    {
+        $user      = auth()->user();
+        $pelanggan = Pelanggan::where('user_id', $user->id)->first();
+        if (!$pelanggan) return redirect()->route('reservasi.index');
+
+        $reservasi = Reservasi::with('detailReservasis.barang')
+            ->where('pelanggan_id', $pelanggan->id)
+            ->where('metode_pengiriman', 'non-cod')
+            ->findOrFail($id);
+
+        $total = $reservasi->detailReservasis->sum(fn($d) => $d->jumlah * ($d->barang->harga ?? 0));
+
+        return view('reservasi-bayar', [
+            'reservasi'  => $reservasi,
+            'total'      => $total,
+            'store_name' => \App\Models\Furniture::value('nama_toko') ?? config('app.name'),
+        ]);
+    }
+
+    // POST /reservasi/{id}/bayar — upload bukti transfer
+    public function konfirmasiBayar(Request $request, int $id)
+    {
+        $request->validate([
+            'bukti_bayar' => 'required|image|mimes:jpg,jpeg,png|max:3072',
+        ]);
+
+        $user      = auth()->user();
+        $pelanggan = Pelanggan::where('user_id', $user->id)->first();
+        if (!$pelanggan) abort(403);
+
+        $reservasi = Reservasi::where('pelanggan_id', $pelanggan->id)
+            ->where('metode_pengiriman', 'non-cod')
+            ->findOrFail($id);
+
+        $path = $request->file('bukti_bayar')->store('bukti-bayar', 'public');
+
+        $reservasi->update([
+            'sudah_dibayar' => true,
+            'tanggal_bayar' => now(),
+            'bukti_bayar'   => $path,
+        ]);
+
+        return redirect()->route('reservasi.index', ['tab' => 'riwayat'])
+            ->with('success', 'Bukti pembayaran berhasil dikirim! Admin akan memverifikasi.');
     }
 
     // ══════════════════════════════════════════════════════════

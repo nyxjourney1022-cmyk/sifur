@@ -24,11 +24,12 @@
                     <th class="p-3">Pelanggan</th>
                     <th class="p-3 hidden sm:table-cell">Tanggal</th>
                     <th class="p-3 hidden md:table-cell">Barang</th>
+                    <th class="p-3">Bayar</th>
                     <th class="p-3 text-right">Aksi</th>
                 </tr>
             </thead>
             <tbody id="rows-pending">
-                <tr><td colspan="4" class="p-6 text-center text-muted">Memuat...</td></tr>
+                <tr><td colspan="5" class="p-6 text-center text-muted">Memuat...</td></tr>
             </tbody>
         </table>
     </div>
@@ -71,6 +72,18 @@
 <div id="terimaModal" class="fixed inset-0 bg-black/40 hidden items-center justify-center z-50 p-4">
     <div class="bg-white rounded-xl p-6 w-full max-w-sm text-sm">
         <h3 class="font-serif text-lg font-semibold mb-3">Terima Reservasi</h3>
+
+        {{-- Peringatan belum bayar --}}
+        <div id="terima-warn-bayar" class="hidden mb-4 bg-red-50 border border-red-200 rounded-xl px-4 py-3 flex items-start gap-2">
+            <svg class="w-4 h-4 mt-0.5 shrink-0 text-red-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v4m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
+            </svg>
+            <div>
+                <p class="font-semibold text-red-700">Pelanggan belum melakukan pembayaran!</p>
+                <p class="text-xs text-red-600 mt-0.5">Metode Transfer — konfirmasi pembayaran belum diterima. Pastikan transfer sudah masuk sebelum menerima reservasi ini.</p>
+            </div>
+        </div>
+
         <label class="block text-sm font-medium text-ink mb-1.5">Estimasi pengerjaan (hari)</label>
         <input type="number" id="estimasi_hari_input" value="7" min="1" max="365"
                class="w-full px-3 py-2 rounded-lg border border-sand mb-4">
@@ -78,7 +91,7 @@
         <div class="flex gap-2 justify-end">
             <button onclick="closeModal('terimaModal')" class="px-4 py-2 rounded-lg border border-sand">Batal</button>
             <button id="terimaConfirmBtn" onclick="doTerima()"
-                    class="px-4 py-2 rounded-lg bg-green-600 hover:bg-green-700 text-white font-medium">Terima</button>
+                    class="px-4 py-2 rounded-lg bg-green-600 hover:bg-green-700 text-white font-medium">Terima Tetap</button>
         </div>
     </div>
 </div>
@@ -192,13 +205,25 @@ function renderPending() {
             <td class="p-3 hidden md:table-cell text-xs text-muted">
                 ${(x.detail_reservasis ?? []).map(d => `${esc(d.barang?.nama_barang)} ×${d.jumlah}`).join('<br>')}
             </td>
+            <td class="p-3">
+                ${x.metode_pengiriman === 'non-cod'
+                    ? (x.sudah_dibayar
+                        ? `<span class="inline-flex items-center gap-1 text-xs text-green-700 font-medium">
+                               <span class="w-1.5 h-1.5 rounded-full bg-green-500 inline-block"></span> Lunas
+                               ${x.bukti_bayar ? `<a href="/storage/${x.bukti_bayar}" target="_blank" class="underline text-muted ml-1">bukti</a>` : ''}
+                           </span>`
+                        : `<span class="inline-flex items-center gap-1 text-xs text-red-600 font-medium">
+                               <span class="w-1.5 h-1.5 rounded-full bg-red-400 inline-block"></span> Belum Bayar
+                           </span>`)
+                    : `<span class="text-xs text-muted">COD</span>`}
+            </td>
             <td class="p-3 text-right whitespace-nowrap">
                 <button onclick="showDetail(${x.id}, allItems)" class="text-ink hover:underline mr-2 text-xs">Detail</button>
                 <button onclick="konfirmasi(${x.id}, 'Diproses')"
                         class="bg-green-600 hover:bg-green-700 text-white text-xs font-semibold px-3 py-1.5 rounded-lg mr-1">
                     Terima
                 </button>
-                <button onclick="konfirmasi(${x.id}, 'Dibatalkan')"
+                <button onclick="konfirmasi(${x.id}, 'Ditolak')"
                         class="bg-red-600 hover:bg-red-700 text-white text-xs font-semibold px-3 py-1.5 rounded-lg">
                     Tolak
                 </button>
@@ -238,12 +263,22 @@ let terimaId = null;
 
 function konfirmasi(id, status) {
     if (status === 'Diproses') {
-        // Buka modal estimasi
         terimaId = id;
-        document.getElementById('estimasi_hari_input').value = 7;
+        // Cek apakah sudah dibayar
+        const item = allItems.find(x => x.id === id);
+        const sudahBayar = item?.sudah_dibayar ?? false;
+        const metode = item?.metode_pengiriman ?? null;
+        // Set estimasi default
+        document.getElementById('estimasi_hari_input').value = item?.estimasi_hari ?? 7;
+        // Tampilkan peringatan pembayaran jika non-COD dan belum dibayar
+        const warnEl = document.getElementById('terima-warn-bayar');
+        if (metode === 'non-cod' && !sudahBayar) {
+            warnEl.classList.remove('hidden');
+        } else {
+            warnEl.classList.add('hidden');
+        }
         openModal('terimaModal');
     } else {
-        // Tolak langsung
         if (!confirm(`Tolak reservasi #${id}?`)) return;
         kirimStatus(id, 'Ditolak', null);
     }
@@ -294,6 +329,16 @@ function showDetail(id, items) {
         <p class="text-muted mb-3">${esc(x.pelanggan?.alamat ?? '-')}</p>
         <p class="text-xs text-muted mb-2">Tanggal: ${esc(x.tanggal_reservasi).slice(0,10)}</p>
         ${x.catatan ? `<p class="text-xs text-muted mb-3">Catatan: ${esc(x.catatan)}</p>` : ''}
+        ${x.metode_pengiriman === 'non-cod' ? `
+        <div class="mb-3 p-3 rounded-xl ${x.sudah_dibayar ? 'bg-green-50 border border-green-200' : 'bg-red-50 border border-red-200'}">
+            <p class="text-xs font-semibold ${x.sudah_dibayar ? 'text-green-700' : 'text-red-700'}">
+                ${x.sudah_dibayar ? '✓ Sudah Dibayar' : '✗ Belum Dibayar'}
+                ${x.tanggal_bayar ? ' · ' + String(x.tanggal_bayar).slice(0,10) : ''}
+            </p>
+            ${x.bukti_bayar ? `<a href="/storage/${x.bukti_bayar}" target="_blank">
+                <img src="/storage/${x.bukti_bayar}" class="w-full max-h-48 object-contain rounded-lg border border-sand mt-2">
+            </a>` : '<p class="text-xs text-red-500 mt-1">Belum ada bukti pembayaran</p>'}
+        </div>` : `<p class="text-xs text-muted mb-3">Metode: COD</p>`}
         <div class="border-t border-sand">
             ${details.map(d => `
             <div class="flex justify-between py-2 border-b border-sand gap-3">
@@ -364,5 +409,32 @@ async function hapus(id) {
 // Init
 loadAll();
 loadRiwayat(1);
+
+// ── Auto-refresh tiap 30 detik ────────────────────────────────
+setInterval(async () => {
+    try {
+        if (!barang.length) barang = (await api('GET', '/api/barang')).data;
+        const r = await api('GET', `/api/reservasi?page=1&per_page=200`);
+        const newItems = r.data.data ?? r.data;
+
+        // Cek apakah ada perubahan (pending baru atau bukti bayar baru)
+        const oldPendingCount = allItems.filter(x => x.status === 'Menunggu').length;
+        const newPendingCount = newItems.filter(x => x.status === 'Menunggu').length;
+        const oldBayarCount   = allItems.filter(x => x.sudah_dibayar).length;
+        const newBayarCount   = newItems.filter(x => x.sudah_dibayar).length;
+
+        allItems = newItems;
+        renderPending();
+
+        // Notifikasi kalau ada bukti bayar baru masuk
+        if (newBayarCount > oldBayarCount) {
+            toast('💰 Ada bukti pembayaran baru masuk!');
+        }
+        // Notifikasi kalau ada reservasi baru
+        if (newPendingCount > oldPendingCount) {
+            toast('🔔 Reservasi baru masuk!');
+        }
+    } catch(e) {}
+}, 30_000);
 </script>
 @endpush

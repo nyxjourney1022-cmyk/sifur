@@ -240,11 +240,19 @@
             <div class="bg-white rounded-2xl border border-sand overflow-hidden">
                 {{-- Header kartu --}}
                 <div class="flex items-center justify-between px-5 py-4 border-b border-sand">
-                    <div class="flex items-center gap-3">
+                    <div class="flex items-center gap-3 flex-wrap">
                         <span class="text-sm font-semibold text-ink">Reservasi #{{ $r->id }}</span>
                         <span class="px-2.5 py-0.5 rounded-full text-xs font-medium {{ $statusColor }}">{{ $r->status }}</span>
+                        @if($r->metode_pengiriman)
+                        <span class="px-2.5 py-0.5 rounded-full text-xs font-medium {{ $r->metode_pengiriman === 'cod' ? 'bg-purple-100 text-purple-800' : 'bg-blue-100 text-blue-800' }}">
+                            {{ $r->metode_pengiriman === 'cod' ? 'COD' : 'Transfer' }}
+                            @if($r->metode_pengiriman === 'non-cod')
+                            · {{ $r->sudah_dibayar ? '✓ Lunas' : 'Belum Bayar' }}
+                            @endif
+                        </span>
+                        @endif
                     </div>
-                    <span class="text-xs text-muted">{{ \Carbon\Carbon::parse($r->tanggal_reservasi)->translatedFormat('d M Y') }}</span>
+                    <span class="text-xs text-muted shrink-0">{{ \Carbon\Carbon::parse($r->tanggal_reservasi)->translatedFormat('d M Y') }}</span>
                 </div>
 
                 {{-- Detail barang --}}
@@ -292,6 +300,33 @@
                             {{ \Carbon\Carbon::parse($r->tanggal_ambil)->translatedFormat('d M Y') }}
                         </p>
                     </div>
+                    @endif
+                </div>
+                @endif
+
+                {{-- Status Pembayaran (non-COD) --}}
+                @if($r->metode_pengiriman === 'non-cod')
+                <div class="px-5 py-3 border-t border-sand flex items-center justify-between gap-3 flex-wrap">
+                    <div class="flex items-center gap-2">
+                        @if($r->sudah_dibayar)
+                        <span class="w-2 h-2 rounded-full bg-green-500 inline-block"></span>
+                        <span class="text-xs text-green-700 font-medium">Sudah Dibayar</span>
+                        @if($r->tanggal_bayar)
+                        <span class="text-xs text-muted">· {{ \Carbon\Carbon::parse($r->tanggal_bayar)->translatedFormat('d M Y') }}</span>
+                        @endif
+                        @else
+                        <span class="w-2 h-2 rounded-full bg-red-400 inline-block"></span>
+                        <span class="text-xs text-red-600 font-medium">Belum Dibayar</span>
+                        @endif
+                    </div>
+                    @if(!$r->sudah_dibayar && in_array($r->status, ['Menunggu','Diproses','Diterima']))
+                    <a href="{{ route('reservasi.bayar.show', $r->id) }}"
+                       class="text-xs font-semibold bg-wood text-white px-4 py-1.5 rounded-full hover:bg-wood-dark transition-colors flex items-center gap-1.5">
+                        💳 Bayar Sekarang
+                    </a>
+                    @elseif($r->sudah_dibayar && $r->bukti_bayar)
+                    <a href="{{ asset('storage/' . $r->bukti_bayar) }}" target="_blank"
+                       class="text-xs text-muted hover:text-ink underline">Lihat bukti</a>
                     @endif
                 </div>
                 @endif

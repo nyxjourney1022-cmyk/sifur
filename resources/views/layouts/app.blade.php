@@ -28,8 +28,10 @@
     <div class="max-w-7xl mx-auto px-6 lg:px-8 flex items-center justify-between h-16">
 
         {{-- Logo --}}
-        <a href="{{ route('home') }}" class="font-serif text-2xl font-semibold text-ink tracking-tight">
-            {{ $store_name ?? config('app.name') }}
+        <a href="{{ route('home') }}" class="shrink-0">
+            <img src="{{ asset('Logo/Logo2.png') }}"
+                 alt="{{ $store_name ?? config('app.name') }}"
+                 class="h-30 w-auto object-contain">
         </a>
 
         {{-- Desktop Nav --}}

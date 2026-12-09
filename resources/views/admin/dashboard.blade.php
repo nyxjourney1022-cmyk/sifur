@@ -2,11 +2,16 @@
 @section('title', 'Dashboard')
 @section('content')
 @php
-    $badge = ['Menunggu'=>'bg-amber-100 text-amber-800','Diproses'=>'bg-blue-100 text-blue-800','Selesai'=>'bg-green-100 text-green-800','Dibatalkan'=>'bg-red-100 text-red-800'];
-    $maks = max(array_column($penjualan, 'nilai'));
+    $badge = [
+        'Menunggu'  => 'bg-amber-100 text-amber-800',
+        'Diproses'  => 'bg-blue-100 text-blue-800',
+        'Diterima'  => 'bg-indigo-100 text-indigo-800',
+        'Selesai'   => 'bg-green-100 text-green-800',
+        'Dibatalkan'=> 'bg-red-100 text-red-800',
+        'Ditolak'   => 'bg-red-100 text-red-800',
+    ];
+    $maks = max(1, $penjualan->max('nilai'));
 @endphp
-
-<p class="text-xs text-muted mb-4">Data pada halaman ini masih dummy.</p>
 
 {{-- Kartu statistik --}}
 <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 mb-6">
