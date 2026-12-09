@@ -13,9 +13,14 @@ use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\ChatController;
+use App\Http\Controllers\KerajinanController;
 use App\Http\Controllers\ReservasiCustomController;
 use App\Http\Controllers\AdminController;
 use Illuminate\Support\Facades\Route;
+
+// ── Kerajinan Daerah (public) ─────────────────────────────────
+Route::get('/kerajinan/{slug}', [KerajinanController::class, 'show'])->name('kerajinan.show');
+Route::get('/api/kerajinan',    [KerajinanController::class, 'apiIndex'])->name('kerajinan.api');
 
 // ── Public pages ──────────────────────────────────────
 Route::get('/',             [HomeController::class, 'index'])->name('home');
@@ -147,6 +152,13 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
     Route::get('/reservasi-custom',  [ReservasiCustomController::class, 'adminIndex'])->name('reservasi.custom');
     Route::patch('/reservasi-custom/{id}', [ReservasiCustomController::class, 'adminUpdate'])->name('reservasi.custom.update');
     Route::delete('/reservasi-custom/{id}',[ReservasiCustomController::class, 'adminDestroy'])->name('reservasi.custom.destroy');
+
+    // Kerajinan Daerah admin
+    Route::get('/kerajinan',                    [KerajinanController::class, 'adminIndex'])->name('kerajinan');
+    Route::post('/kerajinan',                   [KerajinanController::class, 'adminStore'])->name('kerajinan.store');
+    Route::put('/kerajinan/{id}',               [KerajinanController::class, 'adminUpdate'])->name('kerajinan.update');
+    Route::delete('/kerajinan/{id}',            [KerajinanController::class, 'adminDestroy'])->name('kerajinan.destroy');
+    Route::patch('/kerajinan/{id}/toggle',      [KerajinanController::class, 'adminToggle'])->name('kerajinan.toggle');
 });
 
 // ── API: Backend CRUD — admin only ───────────────────────────

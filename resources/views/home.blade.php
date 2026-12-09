@@ -360,6 +360,9 @@ $imgUrl  = $imgFile ? asset('image/kategori/' . $imgFile) : null;
 {{-- ═══════════════════════════════════════════════════════
      KEUNGGULAN
 ═══════════════════════════════════════════════════════ --}}
+{{-- SECTION PETA KERAJINAN --}}
+@include('partials.peta-kerajinan')
+
 <section class="py-24 bg-cream">
     <div class="max-w-7xl mx-auto px-6 lg:px-8">
         <div class="text-center mb-14">
