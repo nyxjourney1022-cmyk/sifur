@@ -17,6 +17,12 @@ class AppServiceProvider extends ServiceProvider
     {
         Carbon::setLocale('id');
 
+        // ── Share variabel toko ke semua view ──────────────────
+        \Illuminate\Support\Facades\View::share([
+            'store_address' => env('STORE_ADDRESS', '[ALAMAT SHOWROOM]'),
+            'store_phone'   => env('STORE_PHONE', '[NOMOR TELEPON]'),
+        ]);
+
         // ── Database: coba Aiven (online) dulu, fallback ke lokal ──
         $this->resolveDatabase();
     }

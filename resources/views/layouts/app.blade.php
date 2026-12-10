@@ -18,7 +18,7 @@
 <body class="bg-cream text-ink antialiased">
 {{-- LOADING SCREEN SIFUR --}}
 <div id="sifur-loading">
-    <span class="sifur-loading-brand">{{ $store_name ?? config('app.name') }}</span>
+    <span class="sifur-loading-brand">SIFUR</span>
     <div class="sifur-loader"></div>
     <p class="sifur-loading-text">Memuat halaman...</p>
 </div>
@@ -225,13 +225,13 @@
                             <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/>
                             <path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/>
                         </svg>
-                        {{ $address ?? '[ALAMAT SHOWROOM]' }}
+                        {{ $store_address ?? '[ALAMAT SHOWROOM]' }}
                     </li>
                     <li class="flex items-center gap-2">
                         <svg class="w-4 h-4 shrink-0 text-wood" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"/>
                         </svg>
-                        {{ $phone ?? '[NOMOR TELEPON]' }}
+                        {{ $store_phone ?? '[NOMOR TELEPON]' }}
                     </li>
                 </ul>
             </div>
