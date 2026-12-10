@@ -1,3 +1,4 @@
 !public/image/
 !private/
 !.gitignore
+aiven-ca.pem

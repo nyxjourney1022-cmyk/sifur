@@ -63,6 +63,25 @@ return [
             ]) : [],
         ],
 
+        // Aiven MySQL (online) — diaktifkan via AppServiceProvider dengan fallback ke 'mysql'
+        'mysql_online' => [
+            'driver'    => 'mysql',
+            'host'      => env('DB_ONLINE_HOST', ''),
+            'port'      => env('DB_ONLINE_PORT', '3306'),
+            'database'  => env('DB_ONLINE_DATABASE', ''),
+            'username'  => env('DB_ONLINE_USERNAME', ''),
+            'password'  => env('DB_ONLINE_PASSWORD', ''),
+            'charset'   => 'utf8mb4',
+            'collation' => 'utf8mb4_unicode_ci',
+            'prefix'    => '',
+            'strict'    => true,
+            'engine'    => null,
+            'options'   => extension_loaded('pdo_mysql') ? [
+                PDO::MYSQL_ATTR_SSL_CA      => base_path(env('DB_ONLINE_SSL_CA', 'storage/app/aiven-ca.pem')),
+                PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT => false,
+            ] : [],
+        ],
+
         'mariadb' => [
             'driver' => 'mariadb',
             'url' => env('DB_URL'),
