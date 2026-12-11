@@ -189,12 +189,46 @@
             'jakarta selatan':[-6.2615,106.8106],'jakarta barat':[-6.1684,106.7637],
             'jakarta utara':[-6.1382,106.8694],'jakarta timur':[-6.2250,106.9004],
             'jakarta pusat':[-6.1865,106.8340],'tangerang selatan':[-6.2890,106.6961],
+            // Jawa Tengah
+            'wonosobo':[-7.3613,109.9036],'purworejo':[-7.7076,110.0130],'kebumen':[-7.6694,109.6514],
+            'cilacap':[-7.7297,109.0157],'banyumas':[-7.5141,109.2938],'boyolali':[-7.5327,110.5956],
+            'klaten':[-7.7059,110.6055],'sukoharjo':[-7.6761,110.8307],'karanganyar':[-7.6079,110.9999],
+            'sragen':[-7.4262,111.0171],'grobogan':[-7.0138,110.8984],'blora':[-6.9681,111.4133],
+            'rembang':[-6.7067,111.3433],'pati':[-6.7462,111.0372],'kudus':[-6.8057,110.8392],
+            'jepara':[-6.5897,110.6677],'demak':[-6.8942,110.6418],'semarang':[-6.9667,110.4167],
+            'temanggung':[-7.3119,110.1715],'kendal':[-6.9229,110.2017],'batang':[-6.9094,109.7322],
+            'pekalongan':[-6.8886,109.6753],'pemalang':[-6.8912,109.3825],'tegal':[-6.8694,109.1402],
+            'brebes':[-6.8699,108.9280],
+            // DIY
+            'gunungkidul':[-8.0057,110.6128],'gunung kidul':[-8.0057,110.6128],
+            'bantul':[-7.8882,110.3355],'sleman':[-7.7175,110.3524],
+            'kulonprogo':[-7.8220,110.1595],'kulon progo':[-7.8220,110.1595],
+            'wonosari':[-7.9793,110.5956],
+            // Jawa Timur
+            'sidoarjo':[-7.4458,112.7183],'mojokerto':[-7.4722,111.5280],
+            'jombang':[-7.5540,111.6922],'nganjuk':[-7.6047,111.9014],
+            'ponorogo':[-7.8641,111.4641],'pacitan':[-8.1962,111.1023],
+            'trenggalek':[-8.0529,111.7074],'tulungagung':[-8.0666,111.9025],
+            'blitar':[-8.0954,112.1608],'pasuruan':[-7.6456,112.9076],
+            'probolinggo':[-7.7544,113.2160],'lumajang':[-8.1309,113.2192],
+            'jember':[-8.1724,113.7016],'bondowoso':[-7.9196,113.8220],
+            'situbondo':[-7.7059,114.0053],'banyuwangi':[-8.2192,114.3691],
+            'ngawi':[-7.4066,111.4457],'bojonegoro':[-7.1510,111.8818],
+            'tuban':[-6.8961,112.0528],'lamongan':[-7.1172,112.4208],
         };
 
         const tujuanKey = @json(strtolower(trim($kotaTujuan)));
         const progres   = {{ $progres }};
         const coordAsal   = [-6.5897, 110.6677];
-        const coordTujuan = COORDS[tujuanKey] ?? coordAsal;
+
+        // Cari koordinat — exact match dulu, lalu partial match
+        let coordTujuan = COORDS[tujuanKey];
+        if (!coordTujuan) {
+            const key = Object.keys(COORDS).find(k =>
+                tujuanKey.includes(k) || k.includes(tujuanKey)
+            );
+            coordTujuan = key ? COORDS[key] : coordAsal;
+        }
 
         const map = L.map('map').setView([
             (coordAsal[0] + coordTujuan[0]) / 2,
@@ -207,7 +241,7 @@
         }).addTo(map);
 
         // ── Routing via OSRM (jalan asli, gratis, tanpa API key) ──────
-        const osrmUrl = `https://router.project-osrm.org/route/v1/driving/${coordAsal[1]},${coordAsal[0]};${coordTujuan[1]},${coordTujuan[0]}?overview=full&geometries=geojson`;
+        const osrmUrl = `/api/osrm-route?coords=${coordAsal[1]},${coordAsal[0]};${coordTujuan[1]},${coordTujuan[0]}`;
 
         fetch(osrmUrl)
             .then(r => r.json())

@@ -27,8 +27,12 @@ class ChatController extends Controller
             return null;
         }
 
-        // Strip Qwen3 <think> tags
-        return trim(preg_replace('/<think>.*?<\/think>/s', '', $response->json('choices.0.message.content') ?? ''));
+        // Strip Qwen3 <think> tags dan Markdown bold/italic
+        $raw = $response->json('choices.0.message.content') ?? '';
+        $raw = preg_replace('/<think>.*?<\/think>/s', '', $raw);
+        $raw = preg_replace('/\*\*(.+?)\*\*/s', '$1', $raw); // **bold** → plain
+        $raw = preg_replace('/\*(.+?)\*/s', '$1', $raw);     // *italic* → plain
+        return trim($raw);
     }
 
     // ── Helper: info toko dari DB ─────────────────────────────────────

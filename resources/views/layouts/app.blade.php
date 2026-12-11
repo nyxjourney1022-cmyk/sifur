@@ -24,7 +24,7 @@
 </div>
 
 {{-- ══ NAVBAR ══════════════════════════════════════════════ --}}
-<header class="fixed top-0 left-0 right-0 z-50 bg-cream/80 backdrop-blur-md border-b border-sand">
+<header class="fixed top-0 left-0 right-0 z-[9999] bg-cream/80 backdrop-blur-md border-b border-sand">
     <div class="max-w-7xl mx-auto px-6 lg:px-8 flex items-center justify-between h-16">
 
         {{-- Logo --}}
@@ -59,6 +59,32 @@
                     0
                 </span>
             </button>
+
+            {{-- Mobile only: Akun (login) atau Login/Daftar (guest) --}}
+            @auth
+            <a href="{{ route('profil') }}"
+               class="md:hidden p-1 rounded-full hover:bg-sand transition-colors" aria-label="Akun">
+                @if(auth()->user()->avatar)
+                <img src="{{ auth()->user()->avatar }}" referrerpolicy="no-referrer"
+                     class="w-7 h-7 rounded-full object-cover">
+                @else
+                <div class="w-7 h-7 rounded-full bg-wood text-white text-xs font-bold flex items-center justify-center">
+                    {{ strtoupper(substr(auth()->user()->name, 0, 1)) }}
+                </div>
+                @endif
+            </a>
+            @else
+            <div class="md:hidden flex items-center gap-1.5">
+                <a href="{{ route('login') }}"
+                   class="text-xs font-semibold text-ink border border-ink/20 px-3 py-1.5 rounded-full hover:border-ink transition-colors">
+                    Masuk
+                </a>
+                <a href="{{ route('register') }}"
+                   class="text-xs font-semibold bg-wood text-white px-3 py-1.5 rounded-full hover:bg-wood-dark transition-colors">
+                    Daftar
+                </a>
+            </div>
+            @endauth
 
             @auth
             {{-- User dropdown --}}
@@ -141,8 +167,8 @@
             </div>
             @endauth
 
-            {{-- Mobile hamburger --}}
-            <button id="menu-btn" class="md:hidden p-2 rounded-lg hover:bg-sand transition-colors" aria-label="Menu">
+            {{-- Mobile hamburger — hidden karena pakai bottom tab bar --}}
+            <button id="menu-btn" class="hidden" aria-label="Menu">
                 <svg id="icon-open" class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/>
                 </svg>
@@ -153,31 +179,57 @@
         </div>
     </div>
 
-    {{-- Mobile menu --}}
-    <div id="mobile-menu" class="hidden md:hidden border-t border-sand bg-cream/95 backdrop-blur-md">
-        <div class="max-w-7xl mx-auto px-6 py-4 flex flex-col gap-3 text-sm font-medium">
-            <a href="{{ route('home') }}#koleksi" class="text-muted hover:text-ink py-1">Koleksi</a>
-            <a href="{{ route('katalog') }}"      class="text-muted hover:text-ink py-1">Katalog</a>
-            <a href="{{ route('home') }}#tentang" class="text-muted hover:text-ink py-1">Tentang</a>
-            <a href="{{ route('home') }}#kontak"  class="text-muted hover:text-ink py-1">Kontak</a>
-            <div class="border-t border-sand pt-3 flex flex-col gap-2">
-                @auth
-                    <a href="{{ route('profil') }}" class="text-ink font-semibold py-1">Profil & Alamat</a>
-                    <form method="POST" action="{{ route('logout') }}">
-                        @csrf
-                        <button type="submit" class="text-red-600 font-semibold py-1 text-left w-full">Keluar</button>
-                    </form>
-                @else
-                    <a href="{{ route('login') }}"    class="text-center border-2 border-ink/20 text-ink font-semibold px-5 py-3 rounded-full">Masuk</a>
-                    <a href="{{ route('register') }}" class="text-center bg-wood text-white font-semibold px-5 py-3 rounded-full">Daftar</a>
-                @endauth
-            </div>
-        </div>
-    </div>
+    {{-- Mobile menu — hidden, digantikan bottom tab bar --}}
+    <div id="mobile-menu" class="hidden"></div>
 </header>
 
+{{-- ══ BOTTOM TAB BAR (mobile only) ═══════════════════════════ --}}
+<nav class="md:hidden fixed bottom-0 left-0 right-0 z-[9999] bg-cream/95 backdrop-blur-md border-t border-sand">
+    <div class="{{ auth()->check() ? 'grid-cols-5' : 'grid-cols-4' }} grid h-16">
+
+        {{-- Beranda --}}
+        <a href="{{ route('home') }}" class="flex flex-col items-center justify-center gap-0.5 {{ request()->routeIs('home') ? 'text-wood' : 'text-muted' }}">
+            <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l9-9 9 9M5 10v10h5v-5h4v5h5V10"/></svg>
+            <span class="text-[10px] font-medium leading-none">Beranda</span>
+        </a>
+
+        {{-- Katalog --}}
+        <a href="{{ route('katalog') }}" class="flex flex-col items-center justify-center gap-0.5 {{ request()->routeIs('katalog') ? 'text-wood' : 'text-muted' }}">
+            <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4v10l8 4 8-4V7z"/></svg>
+            <span class="text-[10px] font-medium leading-none">Katalog</span>
+        </a>
+
+        {{-- Keranjang --}}
+        <button onclick="CartDrawer.open()" class="flex flex-col items-center justify-center gap-0.5 text-muted">
+            <div class="relative">
+                <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"/></svg>
+                <span id="tab-cart-badge" class="absolute -top-1.5 -right-2 w-4 h-4 bg-wood text-white text-[9px] font-bold rounded-full flex items-center justify-center hidden">0</span>
+            </div>
+            <span class="text-[10px] font-medium leading-none">Keranjang</span>
+        </button>
+
+        @auth
+        {{-- Reservasi — hanya kalau login --}}
+        <a href="{{ route('reservasi.index') }}" class="flex flex-col items-center justify-center gap-0.5 {{ request()->routeIs('reservasi*') ? 'text-wood' : 'text-muted' }}">
+            <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3M4 11h16M5 5h14a1 1 0 011 1v14a1 1 0 01-1 1H5a1 1 0 01-1-1V6a1 1 0 011-1z"/></svg>
+            <span class="text-[10px] font-medium leading-none">Reservasi</span>
+        </a>
+        @endauth
+
+        {{-- Chat --}}
+        <button onclick="CSWidget.toggle()" class="flex flex-col items-center justify-center gap-0.5 text-muted">
+            <div class="relative">
+                <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"/></svg>
+                <span id="tab-cs-unread" class="absolute -top-1.5 -right-1.5 w-2.5 h-2.5 bg-green-500 border border-white rounded-full hidden"></span>
+            </div>
+            <span class="text-[10px] font-medium leading-none">Chat</span>
+        </button>
+
+    </div>
+</nav>
+
 {{-- ══ CONTENT ═══════════════════════════════════════════════ --}}
-<main class="pt-16">
+<main class="pt-16 md:pb-0 pb-16">
     @if(session('success'))
     <script>
         document.addEventListener('DOMContentLoaded', () => showToast(@json(session('success'))));
@@ -299,14 +351,17 @@ const CSRF = document.querySelector('meta[name="csrf-token"]')?.content;
 const isLoggedIn = {{ auth()->check() ? 'true' : 'false' }};
 
 function updateCartBadge(count) {
-    const badge = document.getElementById('cart-badge');
-    if (!badge) return;
-    if (count > 0) {
-        badge.textContent = count > 99 ? '99+' : count;
-        badge.classList.remove('hidden');
-    } else {
-        badge.classList.add('hidden');
-    }
+    const badge    = document.getElementById('cart-badge');
+    const tabBadge = document.getElementById('tab-cart-badge');
+    [badge, tabBadge].forEach(b => {
+        if (!b) return;
+        if (count > 0) {
+            b.textContent = count > 99 ? '99+' : count;
+            b.classList.remove('hidden');
+        } else {
+            b.classList.add('hidden');
+        }
+    });
 }
 
 // ── CartDrawer ───────────────────────────────────────────────
@@ -477,7 +532,8 @@ document.addEventListener('DOMContentLoaded', async () => {
 });
 </script>
 {{-- ══ CS CHAT WIDGET ══════════════════════════════════════════ --}}
-<div id="cs-widget" class="fixed bottom-6 right-6 z-[80] flex flex-col items-end gap-3">
+{{-- Di mobile, chat dibuka dari bottom tab bar — floating button disembunyikan --}}
+<div id="cs-widget" class="fixed bottom-6 right-6 z-[80] flex flex-col items-end gap-3 md:bottom-6 bottom-20">
 
     {{-- Chat window --}}
     <div id="cs-window"
@@ -548,9 +604,9 @@ document.addEventListener('DOMContentLoaded', async () => {
         </div>
     </div>
 
-    {{-- Bubble toggle button --}}
+    {{-- Bubble toggle button — hidden di mobile, diganti tab bar --}}
     <button id="cs-btn" onclick="CSWidget.toggle()"
-            class="w-14 h-14 bg-wood hover:bg-wood-dark text-white rounded-full shadow-xl flex items-center justify-center transition-all hover:scale-105 relative"
+            class="w-14 h-14 bg-wood hover:bg-wood-dark text-white rounded-full shadow-xl md:flex hidden items-center justify-center transition-all hover:scale-105 relative"
             aria-label="Customer Service">
         <svg id="cs-icon-open" class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"/>
@@ -579,6 +635,7 @@ const CSWidget = {
         document.getElementById('cs-icon-open').classList.add('hidden');
         document.getElementById('cs-icon-close').classList.remove('hidden');
         document.getElementById('cs-unread').classList.add('hidden');
+        document.getElementById('tab-cs-unread')?.classList.add('hidden');
         setTimeout(() => document.getElementById('cs-input')?.focus(), 100);
         this.scrollBottom();
     },
@@ -601,6 +658,12 @@ const CSWidget = {
         const isUser = role === 'user';
         const div    = document.createElement('div');
         div.className = `flex gap-2 items-end ${isUser ? 'flex-row-reverse' : ''}`;
+
+        // Parse markdown sederhana untuk response AI
+        const formatted = isUser ? text.replace(/\n/g, '<br>') : text
+            .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')  // **bold**
+            .replace(/\*(.+?)\*/g, '<em>$1</em>')               // *italic*
+            .replace(/\n/g, '<br>');                             // newline
         div.innerHTML = `
             ${!isUser ? `<div class="w-7 h-7 rounded-full bg-wood shrink-0 flex items-center justify-center">
                 <svg class="w-3.5 h-3.5 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -610,7 +673,7 @@ const CSWidget = {
             <div class="${isUser
                 ? 'bg-wood text-white rounded-2xl rounded-br-sm'
                 : 'bg-white text-ink rounded-2xl rounded-bl-sm shadow-sm'} px-3.5 py-2.5 max-w-[220px]">
-                <p class="text-sm leading-relaxed">${text.replace(/\n/g, '<br>')}</p>
+                <p class="text-sm leading-relaxed">${formatted}</p>
             </div>`;
         msgs.appendChild(div);
         this.scrollBottom();
@@ -755,7 +818,10 @@ const CSWidget = {
 
 // Unread dot setelah 3 detik
 setTimeout(() => {
-    if (!CSWidget.isOpen) document.getElementById('cs-unread')?.classList.remove('hidden');
+    if (!CSWidget.isOpen) {
+        document.getElementById('cs-unread')?.classList.remove('hidden');
+        document.getElementById('tab-cs-unread')?.classList.remove('hidden');
+    }
 }, 3000);
 </script>
 

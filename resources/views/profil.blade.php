@@ -18,6 +18,58 @@
         <h1 class="font-serif text-4xl font-medium text-ink">Profil Saya</h1>
     </div>
 
+    {{-- ── Mobile quick menu (hanya di HP) ──────────────────── --}}
+    <div class="md:hidden mb-6 bg-white rounded-3xl overflow-hidden border border-sand">
+        {{-- Header akun --}}
+        <div class="flex items-center gap-3 px-5 py-4 border-b border-sand">
+            @if($user->avatar)
+            <img src="{{ str_starts_with($user->avatar, 'http') ? $user->avatar : Storage::url($user->avatar) }}"
+                 class="w-11 h-11 rounded-full object-cover shrink-0" referrerpolicy="no-referrer">
+            @else
+            <div class="w-11 h-11 rounded-full bg-wood text-white text-lg font-bold flex items-center justify-center shrink-0">
+                {{ strtoupper(substr($user->name, 0, 1)) }}
+            </div>
+            @endif
+            <div class="min-w-0">
+                <p class="font-semibold text-ink truncate">{{ $user->name }}</p>
+                <p class="text-xs text-muted truncate">{{ $user->email }}</p>
+            </div>
+        </div>
+
+        {{-- Menu items --}}
+        @php
+        $mobileMenus = [
+            ['route' => 'pesanan',         'label' => 'Pesanan Saya',   'icon' => 'M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2'],
+            ['route' => 'wishlist',        'label' => 'Wishlist Saya',  'icon' => 'M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12z'],
+            ['route' => 'reservasi.index','label' => 'Reservasi Saya', 'icon' => 'M8 7V3m8 4V3M4 11h16M5 5h14a1 1 0 011 1v14a1 1 0 01-1 1H5a1 1 0 01-1-1V6a1 1 0 011-1z'],
+        ];
+        @endphp
+        @foreach($mobileMenus as $menu)
+        <a href="{{ route($menu['route']) }}"
+           class="flex items-center gap-3 px-5 py-3.5 border-b border-sand hover:bg-sand/50 transition-colors">
+            <svg class="w-5 h-5 text-muted shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="{{ $menu['icon'] }}"/>
+            </svg>
+            <span class="text-sm font-medium text-ink">{{ $menu['label'] }}</span>
+            <svg class="w-4 h-4 text-muted ml-auto" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
+            </svg>
+        </a>
+        @endforeach
+
+        {{-- Keluar --}}
+        <form method="POST" action="{{ route('logout') }}">
+            @csrf
+            <button type="submit"
+                    class="w-full flex items-center gap-3 px-5 py-3.5 hover:bg-red-50 transition-colors text-left">
+                <svg class="w-5 h-5 text-red-500 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/>
+                </svg>
+                <span class="text-sm font-medium text-red-600">Keluar</span>
+            </button>
+        </form>
+    </div>
+
     <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
 
         {{-- ── Info Akun ───────────────────────── --}}

@@ -22,6 +22,22 @@ use Illuminate\Support\Facades\Route;
 Route::get('/kerajinan/{slug}', [KerajinanController::class, 'show'])->name('kerajinan.show');
 Route::get('/api/kerajinan',    [KerajinanController::class, 'apiIndex'])->name('kerajinan.api');
 
+// ── OSRM Proxy — routing via server ──────────────────────────
+Route::get('/api/osrm-route', function (\Illuminate\Http\Request $request) {
+    $coords = $request->query('coords'); // "lng1,lat1;lng2,lat2"
+    if (!$coords) return response()->json(['error' => 'coords required'], 400);
+
+    $url = "https://router.project-osrm.org/route/v1/driving/{$coords}?overview=full&geometries=geojson";
+
+    try {
+        $response = \Illuminate\Support\Facades\Http::timeout(10)->get($url);
+        return response($response->body(), $response->status())
+            ->header('Content-Type', 'application/json');
+    } catch (\Exception $e) {
+        return response()->json(['error' => 'routing failed'], 500);
+    }
+})->middleware('web')->name('osrm.proxy');
+
 // ── Public pages ──────────────────────────────────────
 Route::get('/',             [HomeController::class, 'index'])->name('home');
 Route::get('/katalog',      [HomeController::class, 'katalog'])->name('katalog');

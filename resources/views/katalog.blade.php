@@ -32,11 +32,11 @@
      FILTER BAR
 ═══════════════════════════════════════════════════════ --}}
 <div class="sticky top-16 z-40 bg-cream/90 backdrop-blur-md border-b border-sand shadow-sm">
-    <div class="max-w-7xl mx-auto px-6 lg:px-8">
-        <div class="flex flex-wrap items-center gap-3 py-4">
+    <div class="max-w-7xl mx-auto px-4 lg:px-8">
 
-            {{-- Search bar --}}
-            <div class="relative w-full sm:w-auto sm:min-w-[220px]">
+        {{-- Baris 1: Search --}}
+        <div class="pt-3 pb-2">
+            <div class="relative">
                 <input type="text" id="search-input" placeholder="Cari produk..."
                        value="{{ request('search') }}"
                        oninput="debounceSearch(this.value)"
@@ -52,29 +52,29 @@
                     </svg>
                 </button>
             </div>
+        </div>
 
-            {{-- Kategori pills --}}
-            <div class="flex items-center gap-2 overflow-x-auto scroll-x pb-1 flex-1 min-w-0">
-                <button onclick="filterKatalog('')"
-                   class="cat-pill shrink-0 px-4 py-1.5 rounded-full text-sm font-medium transition-colors whitespace-nowrap
-                          {{ !$selectedKategori ? 'bg-ink text-white' : 'bg-sand hover:bg-ink/10 text-muted' }}"
-                   data-kategori="">
-                    Semua
-                </button>
-                @foreach($categories as $cat)
-                <button onclick="filterKatalog('{{ $cat }}')"
-                   class="cat-pill shrink-0 px-4 py-1.5 rounded-full text-sm font-medium transition-colors whitespace-nowrap
-                          {{ $selectedKategori === $cat ? 'bg-wood text-white' : 'bg-sand hover:bg-wood/10 text-muted' }}"
-                   data-kategori="{{ $cat }}">
-                    {{ $cat }}
-                </button>
-                @endforeach
-            </div>
+        {{-- Baris 2: Kategori + Sort --}}
+        <div class="flex items-center gap-2 pb-3 overflow-x-auto scroll-x">
+            <button onclick="filterKatalog('')"
+               class="cat-pill shrink-0 px-4 py-1.5 rounded-full text-sm font-medium transition-colors whitespace-nowrap
+                      {{ !$selectedKategori ? 'bg-ink text-white' : 'bg-sand hover:bg-ink/10 text-muted' }}"
+               data-kategori="">
+                Semua
+            </button>
+            @foreach($categories as $cat)
+            <button onclick="filterKatalog('{{ $cat }}')"
+               class="cat-pill shrink-0 px-4 py-1.5 rounded-full text-sm font-medium transition-colors whitespace-nowrap
+                      {{ $selectedKategori === $cat ? 'bg-wood text-white' : 'bg-sand hover:bg-wood/10 text-muted' }}"
+               data-kategori="{{ $cat }}">
+                {{ $cat }}
+            </button>
+            @endforeach
 
             {{-- Sort dropdown --}}
             <select id="sort-select"
                     onchange="filterKatalog(currentKategori, this.value)"
-                    class="shrink-0 bg-sand border-0 text-sm font-medium text-ink rounded-full px-4 py-2 cursor-pointer focus:ring-2 focus:ring-wood focus:outline-none appearance-none pr-8"
+                    class="shrink-0 ml-auto bg-sand border-0 text-sm font-medium text-ink rounded-full px-4 py-1.5 cursor-pointer focus:ring-2 focus:ring-wood focus:outline-none appearance-none pr-8"
                     style="background-image: url(\"data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%236b7280' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3e%3c/svg%3e\"); background-repeat: no-repeat; background-position: right 0.5rem center; background-size: 1.5em 1.5em;">
                 <option value="terbaru"    {{ $selectedSort === 'terbaru'    ? 'selected' : '' }}>Terbaru</option>
                 <option value="harga_asc"  {{ $selectedSort === 'harga_asc'  ? 'selected' : '' }}>Harga: Termurah</option>
