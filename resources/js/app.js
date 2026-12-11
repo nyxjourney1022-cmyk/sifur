@@ -41,11 +41,11 @@ import './bootstrap';
         loading.classList.add('sifur-loading-out');
         loading.addEventListener('transitionend', () => {
             loading.style.display = 'none';
-            // Trigger animasi konten setelah loading hilang
-            document.querySelectorAll('.fade-up, .fade-up-2, .fade-up-3').forEach(el => {
-                // Reset supaya animasi mulai dari awal
-                el.style.animationPlayState = 'running';
-            });
+            loading.classList.add('done');
+            // Panggil hook GSAP animasi (didefinisikan di home.blade.php @push scripts)
+            if (typeof window._onLoadingDone === 'function') {
+                window._onLoadingDone();
+            }
         }, { once: true });
     }
 

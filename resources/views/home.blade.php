@@ -4,31 +4,39 @@
 
 @push('styles')
 <style>
-    /* Parallax — pastikan elemen yang bergerak tidak menyebabkan reflow layout */
+    /* ── Parallax will-change ─────────────────────────────── */
     #parallax-hero-img,
     #parallax-deco-1,
     #parallax-deco-2,
     #parallax-about-deco,
     #parallax-cta-1,
-    #parallax-cta-2 {
-        will-change: transform;
-    }
+    #parallax-cta-2 { will-change: transform; }
 
-    /* Fade-in animasi untuk hero saat halaman load */
-    .fade-up {
-        animation: fadeUp 0.8s ease both;
-    }
-    .fade-up-2 {
-        animation: fadeUp 0.8s 0.15s ease both;
-    }
-    @keyframes fadeUp {
-        from { opacity: 0; transform: translateY(28px); }
-        to   { opacity: 1; transform: translateY(0); }
-    }
+    #parallax-hero-img { transform-origin: center center; }
 
-    /* Pastikan foto hero tidak tampak terpotong saat parallax */
-    #parallax-hero-img {
-        transform-origin: center center;
+    /* ── Split word ───────────────────────────────────────── */
+    .split-word-wrap { overflow: hidden; display: inline-block; }
+    .split-word      { display: inline-block; will-change: transform, opacity; }
+
+    /* ── Card & feature — mulai invisible via GSAP fromTo ─── */
+    .gsap-card,
+    .gsap-feature,
+    .gsap-stat,
+    .gsap-cta        { opacity: 0; }
+
+    /* ── Hero elements — invisible sampai GSAP jalan ─────── */
+    #hero-badge,
+    #hero-desc,
+    #hero-cta,
+    .gsap-hero-visual { opacity: 0; }
+
+    /* ── Hover motion ─────────────────────────────────────── */
+    .motion-card {
+        transition: box-shadow 0.3s ease;
+        cursor: pointer;
+    }
+    .motion-card:hover {
+        box-shadow: 0 20px 48px -8px rgba(0,0,0,0.14);
     }
 </style>
 @endpush
@@ -49,19 +57,19 @@
     <div class="relative max-w-7xl mx-auto px-6 lg:px-8 w-full py-1 grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
 
         {{-- Text --}}
-        <div class="fade-up">
-            <span class="inline-block text-xs font-semibold tracking-[.18em] uppercase text-olive mb-5">
+        <div class="gsap-hero-text">
+            <span id="hero-badge" class="inline-block text-xs font-semibold tracking-[.18em] uppercase text-olive mb-5 opacity-0">
                 Furniture Kayu Berkualitas
             </span>
-            <h1 class="font-serif text-5xl md:text-6xl lg:text-7xl font-medium text-ink leading-[1.05] mb-6">
+            <h1 class="font-serif text-5xl md:text-6xl lg:text-7xl font-medium text-ink leading-[1.05] mb-6" id="hero-heading">
                 Ruang yang nyaman dimulai dari
                 <em class="not-italic text-wood">furniture</em>
                 yang tepat
             </h1>
-            <p class="text-muted text-lg leading-relaxed mb-10 max-w-lg">
+            <p id="hero-desc" class="text-muted text-lg leading-relaxed mb-10 max-w-lg opacity-0">
                 Dibuat dari kayu pilihan oleh pengrajin berpengalaman, untuk rumah, kantor, dan hunian Anda.
             </p>
-            <div class="flex flex-wrap gap-4">
+            <div id="hero-cta" class="flex flex-wrap gap-4 opacity-0">
                 <a href="{{ url('/katalog') }}"
                    class="inline-flex items-center gap-2 bg-wood text-white font-semibold px-7 py-3.5 rounded-full hover:bg-wood-dark transition-colors shadow-lg shadow-wood/20">
                     Lihat Katalog
@@ -79,7 +87,7 @@
             @if(!empty($stats))
             <div class="flex flex-wrap gap-8 mt-14 pt-10 border-t border-sand">
                 @foreach($stats as $stat)
-                <div>
+                <div class="gsap-stat">
                     <p class="font-serif text-3xl font-medium text-ink">{{ data_get($stat, 'value') }}</p>
                     <p class="text-sm text-muted mt-0.5">{{ data_get($stat, 'label') }}</p>
                 </div>
@@ -89,7 +97,7 @@
         </div>
 
         {{-- Visual --}}
-        <div class="fade-up-2 relative hidden lg:block -mt-10">
+        <div class="gsap-hero-visual relative hidden lg:block -mt-10">
             <div class="relative w-full aspect-square max-w-lg mx-auto">
 
                {{-- Foto hero --}}
@@ -140,9 +148,9 @@
 <section id="koleksi" class="py-24 bg-sand">
     <div class="max-w-7xl mx-auto px-6 lg:px-8">
         <div class="mb-12">
-            <span class="text-xs font-semibold tracking-widest uppercase text-olive">Koleksi Kami</span>
-            <h2 class="font-serif text-4xl md:text-5xl font-medium text-ink mt-2">Belanja berdasarkan kategori</h2>
-            <p class="text-muted mt-3 max-w-xl">Pilih furniture sesuai ruangan yang ingin Anda lengkapi.</p>
+            <span class="text-xs font-semibold tracking-widest uppercase text-olive split-heading">Koleksi Kami</span>
+            <h2 class="font-serif text-4xl md:text-5xl font-medium text-ink mt-2 split-heading">Belanja berdasarkan kategori</h2>
+            <p class="text-muted mt-3 max-w-xl split-heading">Pilih furniture sesuai ruangan yang ingin Anda lengkapi.</p>
         </div>
 
         @if($categories->isNotEmpty())
@@ -168,7 +176,7 @@ $imgFile = $imageMap[strtolower(data_get($category, 'name'))] ?? null;
 $imgUrl  = $imgFile ? asset('image/kategori/' . $imgFile) : null;
             @endphp
             <a href="{{ url('/katalog') }}?kategori={{ urlencode(data_get($category, 'name')) }}"
-               class="group relative {{ $color }} rounded-3xl min-h-[160px] flex flex-col justify-end overflow-hidden transition-transform duration-200 hover:scale-[1.02] active:scale-[0.98]">
+               class="group relative {{ $color }} rounded-3xl min-h-[160px] flex flex-col justify-end overflow-hidden motion-card gsap-card">
 
                 {{-- Background gambar --}}
                 @if($imgUrl)
@@ -219,8 +227,8 @@ $imgUrl  = $imgFile ? asset('image/kategori/' . $imgFile) : null;
     <div class="max-w-7xl mx-auto px-6 lg:px-8">
         <div class="flex items-end justify-between mb-12">
             <div>
-                <span class="text-xs font-semibold tracking-widest uppercase text-olive">Pilihan Terbaik</span>
-                <h2 class="font-serif text-4xl md:text-5xl font-medium text-ink mt-2">Produk unggulan</h2>
+                <span class="text-xs font-semibold tracking-widest uppercase text-olive split-heading">Pilihan Terbaik</span>
+                <h2 class="font-serif text-4xl md:text-5xl font-medium text-ink mt-2 split-heading">Produk unggulan</h2>
             </div>
             <a href="{{ url('/katalog') }}"
                class="hidden sm:inline-flex items-center gap-2 text-sm font-semibold text-wood hover:text-wood-dark transition-colors">
@@ -238,7 +246,7 @@ $imgUrl  = $imgFile ? asset('image/kategori/' . $imgFile) : null;
              class="flex gap-6 overflow-x-auto scroll-x snap-x-mandatory pb-4 px-6 lg:px-8"
              style="scroll-padding-left: 2rem;">
             @forelse($products as $product)
-            <div class="snap-start shrink-0 w-72 group">
+            <div class="snap-start shrink-0 w-72 group gsap-card motion-card rounded-3xl">
                 {{-- Image --}}
                 <div class="w-full h-64 rounded-3xl overflow-hidden bg-sand mb-5 relative">
                     @if(data_get($product, 'image'))
@@ -326,11 +334,11 @@ $imgUrl  = $imgFile ? asset('image/kategori/' . $imgFile) : null;
             <div id="parallax-about-deco"
                  class="absolute -right-24 -top-24 w-96 h-96 rounded-full bg-white/5 pointer-events-none will-change-transform hidden lg:block"></div>
             <div>
-                <span class="text-xs font-semibold tracking-widest uppercase text-white/60 mb-4 block">Tentang Kami</span>
-                <h2 class="font-serif text-4xl md:text-5xl font-medium leading-tight mb-6">
+                <span class="text-xs font-semibold tracking-widest uppercase text-white/60 mb-4 block split-heading">Tentang Kami</span>
+                <h2 class="font-serif text-4xl md:text-5xl font-medium leading-tight mb-6 split-heading">
                     Dibuat dengan teliti,<br>dipakai bertahun-tahun
                 </h2>
-                <p class="text-white/80 text-lg leading-relaxed mb-8">
+                <p id="about-desc" class="text-white/80 text-lg leading-relaxed mb-8">
                     {{ $about ?? 'Kami adalah toko furniture kayu pilihan yang telah berdiri sejak 2019.' }}
                 </p>
                 <a href="https://wa.me/{{ $whatsapp ?? '62xxxxxxxxxx' }}"
@@ -346,7 +354,7 @@ $imgUrl  = $imgFile ? asset('image/kategori/' . $imgFile) : null;
             @if(!empty($stats))
             <div class="grid grid-cols-3 gap-6">
                 @foreach($stats as $stat)
-                <div class="bg-white/10 rounded-3xl p-6 text-center backdrop-blur-sm">
+                <div class="bg-white/10 rounded-3xl p-6 text-center backdrop-blur-sm gsap-stat">
                     <p class="font-serif text-4xl font-medium text-white mb-1">{{ data_get($stat, 'value') }}</p>
                     <p class="text-sm text-white/70">{{ data_get($stat, 'label') }}</p>
                 </div>
@@ -366,8 +374,8 @@ $imgUrl  = $imgFile ? asset('image/kategori/' . $imgFile) : null;
 <section class="py-24 bg-cream">
     <div class="max-w-7xl mx-auto px-6 lg:px-8">
         <div class="text-center mb-14">
-            <span class="text-xs font-semibold tracking-widest uppercase text-olive">Kenapa Kami</span>
-            <h2 class="font-serif text-4xl md:text-5xl font-medium text-ink mt-2">Keunggulan kami</h2>
+            <span class="text-xs font-semibold tracking-widest uppercase text-olive split-heading">Kenapa Kami</span>
+            <h2 class="font-serif text-4xl md:text-5xl font-medium text-ink mt-2 split-heading" id="heading-keunggulan">Keunggulan kami</h2>
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
             @foreach([
@@ -376,7 +384,7 @@ $imgUrl  = $imgFile ? asset('image/kategori/' . $imgFile) : null;
                 ['icon'=>'M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z', 'title'=>'Harga Transparan', 'desc'=>'Tidak ada biaya tersembunyi. Harga yang kami tawarkan sudah final.'],
                 ['icon'=>'M18.364 5.636l-3.536 3.536m0 5.656l3.536 3.536M9.172 9.172L5.636 5.636m3.536 9.192l-3.536 3.536M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-5 0a4 4 0 11-8 0 4 4 0 018 0z', 'title'=>'Garansi 2 Tahun', 'desc'=>'Kami percaya diri dengan kualitas produk kami, buktikan sendiri.'],
             ] as $item)
-            <div class="bg-sand rounded-3xl p-7">
+            <div class="bg-sand rounded-3xl p-7 gsap-feature motion-card">
                 <div class="w-12 h-12 bg-wood/10 rounded-2xl flex items-center justify-center mb-5">
                     <svg class="w-6 h-6 text-wood" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="{{ $item['icon'] }}"/>
@@ -395,17 +403,17 @@ $imgUrl  = $imgFile ? asset('image/kategori/' . $imgFile) : null;
 ═══════════════════════════════════════════════════════ --}}
 <section id="kontak" class="py-24 bg-sand">
     <div class="max-w-7xl mx-auto px-6 lg:px-8">
-        <div class="bg-ink rounded-[2.5rem] px-8 md:px-16 py-16 text-center relative overflow-hidden">
+        <div class="bg-ink rounded-[2.5rem] px-8 md:px-16 py-16 text-center relative overflow-hidden gsap-cta">
             {{-- Decoration --}}
             <div id="parallax-cta-1" class="absolute -top-16 -right-16 w-64 h-64 rounded-full bg-wood/10 will-change-transform"></div>
             <div id="parallax-cta-2" class="absolute -bottom-16 -left-16 w-64 h-64 rounded-full bg-olive/10 will-change-transform"></div>
 
             <div class="relative">
-                <span class="text-xs font-semibold tracking-widest uppercase text-white/50 mb-4 block">Hubungi Kami</span>
-                <h2 class="font-serif text-4xl md:text-5xl font-medium text-white mb-5">
+                <span class="text-xs font-semibold tracking-widest uppercase text-white/50 mb-4 block split-heading">Hubungi Kami</span>
+                <h2 class="font-serif text-4xl md:text-5xl font-medium text-white mb-5 split-heading">
                     Ingin furniture custom?
                 </h2>
-                <p class="text-white/60 text-lg mb-10 max-w-xl mx-auto">
+                <p class="text-white/60 text-lg mb-10 max-w-xl mx-auto split-heading">
                     Ceritakan kebutuhan Anda, kami bantu dari desain sampai pengiriman ke seluruh Indonesia.
                 </p>
                 <div class="flex flex-wrap gap-4 justify-center">
@@ -431,89 +439,336 @@ $imgUrl  = $imgFile ? asset('image/kategori/' . $imgFile) : null;
 
 @push('scripts')
 <script>
-    // ── Product scroll buttons ───────────────────────────────
-    const scrollEl = document.getElementById('prod-scroll');
-    const btnLeft  = document.getElementById('scroll-left');
-    const btnRight = document.getElementById('scroll-right');
-    const STEP     = 320;
+// ── Product scroll buttons ─────────────────────────────────
+const scrollEl = document.getElementById('prod-scroll');
+const btnLeft  = document.getElementById('scroll-left');
+const btnRight = document.getElementById('scroll-right');
+const STEP     = 320;
 
-    function updateButtons() {
-        if (!scrollEl) return;
-        const atStart = scrollEl.scrollLeft <= 10;
-        const atEnd   = scrollEl.scrollLeft + scrollEl.clientWidth >= scrollEl.scrollWidth - 10;
-        btnLeft.classList.toggle('opacity-0', atStart);
-        btnLeft.classList.toggle('pointer-events-none', atStart);
-        btnRight.classList.toggle('opacity-0', atEnd);
-        btnRight.classList.toggle('pointer-events-none', atEnd);
+function updateButtons() {
+    if (!scrollEl) return;
+    const atStart = scrollEl.scrollLeft <= 10;
+    const atEnd   = scrollEl.scrollLeft + scrollEl.clientWidth >= scrollEl.scrollWidth - 10;
+    btnLeft.classList.toggle('opacity-0', atStart);
+    btnLeft.classList.toggle('pointer-events-none', atStart);
+    btnRight.classList.toggle('opacity-0', atEnd);
+    btnRight.classList.toggle('pointer-events-none', atEnd);
+}
+btnLeft?.addEventListener('click',  () => scrollEl.scrollBy({ left: -STEP, behavior: 'smooth' }));
+btnRight?.addEventListener('click', () => scrollEl.scrollBy({ left:  STEP, behavior: 'smooth' }));
+scrollEl?.addEventListener('scroll', updateButtons);
+updateButtons();
+
+// ═══════════════════════════════════════════════════════════
+// GSAP + ScrollTrigger + Rough Notation
+// Tunggu semua library defer selesai load sebelum init
+// ═══════════════════════════════════════════════════════════
+function waitLibs(cb) {
+    if (typeof gsap !== 'undefined' &&
+        typeof ScrollTrigger !== 'undefined' &&
+        typeof RoughNotation !== 'undefined') {
+        cb();
+    } else {
+        setTimeout(() => waitLibs(cb), 60);
+    }
+}
+
+waitLibs(function () {
+    gsap.registerPlugin(ScrollTrigger);
+
+    // ── Split teks jadi span per kata ─────────────────────
+    function splitWords(el) {
+        if (!el) return [];
+        // Simpan innerHTML asli untuk em/strong
+        const raw = el.innerHTML;
+        // Pecah berdasarkan tag, spasi, entitas
+        const tokens = raw.split(/(<[^>]+>|&[^;]+;|\s+)/);
+        el.innerHTML = tokens.map(t => {
+            if (!t || /^(<[^>]+>|&[^;]+;)$/.test(t)) return t;
+            if (/^\s+$/.test(t)) return ' ';
+            return `<span class="split-word-wrap"><span class="split-word">${t}</span></span>`;
+        }).join('');
+        return Array.from(el.querySelectorAll('.split-word'));
     }
 
-    btnLeft?.addEventListener('click',  () => { scrollEl.scrollBy({ left: -STEP, behavior: 'smooth' }); });
-    btnRight?.addEventListener('click', () => { scrollEl.scrollBy({ left:  STEP, behavior: 'smooth' }); });
-    scrollEl?.addEventListener('scroll', updateButtons);
-    updateButtons();
+    // Semua .split-word mulai invisible
+    document.querySelectorAll('.split-word').forEach(w => {
+        gsap.set(w, { opacity: 0, y: 22 });
+    });
 
-    // ── Parallax ─────────────────────────────────────────────
-    // Hanya aktif di desktop (layar ≥ 1024px) supaya tidak janky di mobile
-    const isDesktop = () => window.innerWidth >= 1024;
+    // ── HERO — jalankan segera (tidak tunggu scroll) ───────
+    const heroTl = gsap.timeline({ defaults: { ease: 'power3.out' } });
 
-    // Target elemen parallax beserta kecepatan (0–1: lebih lambat, >1: lebih cepat, negatif: berlawanan)
-    const parallaxTargets = [
-        // Hero — foto bergerak lebih lambat 0.35× kecepatan scroll
-        { el: () => document.getElementById('parallax-hero-img'),   speed: 0.35 },
-        // Hero — dekorasi lingkaran kanan atas lebih lambat 0.2×
-        { el: () => document.getElementById('parallax-deco-1'),     speed: 0.20 },
-        // Hero — dekorasi lingkaran kiri bawah berlawanan arah
-        { el: () => document.getElementById('parallax-deco-2'),     speed: -0.15 },
-        // Tentang — dekorasi lingkaran kanan
-        { el: () => document.getElementById('parallax-about-deco'), speed: 0.25 },
-        // CTA — lingkaran kanan atas
-        { el: () => document.getElementById('parallax-cta-1'),      speed: 0.30 },
-        // CTA — lingkaran kiri bawah berlawanan
-        { el: () => document.getElementById('parallax-cta-2'),      speed: -0.20 },
-    ];
+    // Badge
+    heroTl.fromTo('#hero-badge',
+        { opacity: 0, y: 16 },
+        { opacity: 1, y: 0, duration: 0.5 },
+        0
+    );
 
-    let ticking = false;
-
-    function applyParallax() {
-        if (!isDesktop()) return;
-
-        const scrollY = window.scrollY;
-
-        parallaxTargets.forEach(({ el: getEl, speed }) => {
-            const el = getEl();
-            if (!el) return;
-
-            const rect   = el.closest('section')?.getBoundingClientRect();
-            const viewH  = window.innerHeight;
-
-            // Hanya proses jika section terlihat di viewport (±1 layar)
-            if (rect && (rect.bottom < -viewH || rect.top > viewH * 2)) return;
-
-            const offset = scrollY * speed;
-            el.style.transform = `translateY(${offset}px)`;
-        });
-
-        ticking = false;
+    // Heading hero — split per kata
+    const heroWords = splitWords(document.getElementById('hero-heading'));
+    if (heroWords.length) {
+        gsap.set(heroWords, { opacity: 0, y: 24 });
+        heroTl.to(heroWords, {
+            opacity: 1, y: 0,
+            duration: 0.55,
+            stagger: 0.045,
+        }, 0.18);
     }
 
-    window.addEventListener('scroll', () => {
-        if (!ticking) {
-            requestAnimationFrame(applyParallax);
-            ticking = true;
-        }
-    }, { passive: true });
+    // Desc & CTA
+    heroTl.fromTo('#hero-desc',
+        { opacity: 0, y: 20 },
+        { opacity: 1, y: 0, duration: 0.5 },
+        0.52
+    );
+    heroTl.fromTo('#hero-cta',
+        { opacity: 0, y: 20 },
+        { opacity: 1, y: 0, duration: 0.5 },
+        0.68
+    );
 
-    // Reset transform saat resize ke mobile agar tidak ada sisa offset
-    window.addEventListener('resize', () => {
-        if (!isDesktop()) {
-            parallaxTargets.forEach(({ el: getEl }) => {
-                const el = getEl();
-                if (el) el.style.transform = '';
+    // Visual foto masuk dari kanan
+    heroTl.fromTo('.gsap-hero-visual',
+        { opacity: 0, x: 56 },
+        { opacity: 1, x: 0, duration: 0.85, ease: 'power2.out' },
+        0.1
+    );
+
+    // Stats di bawah hero
+    const heroStats = document.querySelectorAll('.gsap-hero-text .gsap-stat');
+    if (heroStats.length) {
+        heroTl.fromTo(heroStats,
+            { opacity: 0, y: 20 },
+            { opacity: 1, y: 0, duration: 0.4, stagger: 0.1 },
+            0.78
+        );
+    }
+
+    // ── Rough Notation — highlight kata kunci di hero ──────
+    // Jalankan setelah hero selesai (~1.4 detik)
+    heroTl.call(() => {
+        // Kata "furniture" di heading (em tag)
+        const em = document.querySelector('#hero-heading em');
+        if (em && RoughNotation) {
+            const a = RoughNotation.annotate(em, {
+                type: 'underline',
+                color: '#8B5E3C',
+                strokeWidth: 3,
+                iterations: 2,
+                animationDuration: 600,
             });
+            a.show();
+        }
+    }, [], 1.4);
+
+    // ── ScrollTrigger per .split-heading ──────────────────
+    document.querySelectorAll('.split-heading').forEach(el => {
+        const words = splitWords(el);
+        if (!words.length) return;
+        gsap.set(words, { opacity: 0, y: 22 });
+
+        gsap.to(words, {
+            opacity: 1, y: 0,
+            duration: 0.55,
+            stagger: 0.05,
+            ease: 'power3.out',
+            scrollTrigger: {
+                trigger: el,
+                start: 'top 88%',
+                toggleActions: 'play none none none',
+            }
+        });
+    });
+
+    // ── Card entrance (.gsap-card) ────────────────────────
+    document.querySelectorAll('.gsap-card').forEach((card, i) => {
+        gsap.fromTo(card,
+            { opacity: 0, y: 40 },
+            {
+                opacity: 1, y: 0,
+                duration: 0.6,
+                ease: 'power3.out',
+                delay: (i % 4) * 0.08,
+                scrollTrigger: {
+                    trigger: card,
+                    start: 'top 90%',
+                    toggleActions: 'play none none none',
+                }
+            }
+        );
+    });
+
+    // ── Feature cards (.gsap-feature) ────────────────────
+    const features = document.querySelectorAll('.gsap-feature');
+    if (features.length) {
+        gsap.fromTo(features,
+            { opacity: 0, y: 32 },
+            {
+                opacity: 1, y: 0,
+                duration: 0.55,
+                stagger: 0.1,
+                ease: 'power3.out',
+                scrollTrigger: {
+                    trigger: features[0],
+                    start: 'top 88%',
+                    toggleActions: 'play none none none',
+                }
+            }
+        );
+    }
+
+    // ── Rough Notation — box di heading "Keunggulan kami" ───
+    ScrollTrigger.create({
+        trigger: '#heading-keunggulan',
+        start: 'top 80%',
+        once: true,
+        onEnter: () => {
+            if (!RoughNotation) return;
+            RoughNotation.annotate(document.getElementById('heading-keunggulan'), {
+                type: 'box',
+                color: '#8B5E3C',
+                strokeWidth: 2,
+                animationDuration: 600,
+                padding: 6,
+            }).show();
         }
     });
 
-    // Jalankan sekali saat load
+    // ── Stat cards (.gsap-stat di tentang) ───────────────
+    const aboutStats = document.querySelectorAll('#tentang .gsap-stat');
+    if (aboutStats.length) {
+        gsap.fromTo(aboutStats,
+            { opacity: 0, y: 20 },
+            {
+                opacity: 1, y: 0,
+                duration: 0.5,
+                stagger: 0.12,
+                ease: 'back.out(1.4)',
+                scrollTrigger: {
+                    trigger: aboutStats[0],
+                    start: 'top 88%',
+                    toggleActions: 'play none none none',
+                }
+            }
+        );
+    }
+
+    // ── CTA block ─────────────────────────────────────────
+    const ctaEl = document.querySelector('.gsap-cta');
+    if (ctaEl) {
+        gsap.fromTo(ctaEl,
+            { opacity: 0, scale: 0.96 },
+            {
+                opacity: 1, scale: 1,
+                duration: 0.7,
+                ease: 'power3.out',
+                scrollTrigger: {
+                    trigger: ctaEl,
+                    start: 'top 88%',
+                    toggleActions: 'play none none none',
+                }
+            }
+        );
+        // Rough Notation pada teks CTA
+        ScrollTrigger.create({
+            trigger: ctaEl,
+            start: 'top 80%',
+            once: true,
+            onEnter: () => {
+                const ctaH = ctaEl.querySelector('h2');
+                if (ctaH && RoughNotation) {
+                    RoughNotation.annotate(ctaH, {
+                        type: 'circle',
+                        color: '#c97d4e',
+                        strokeWidth: 2,
+                        animationDuration: 700,
+                        padding: 12,
+                    }).show();
+                }
+            }
+        });
+    }
+
+    // ── Hover motion (.motion-card) ───────────────────────
+    document.querySelectorAll('.motion-card').forEach(card => {
+        card.addEventListener('mouseenter', () =>
+            gsap.to(card, { y: -6, scale: 1.025, duration: 0.28, ease: 'power2.out' })
+        );
+        card.addEventListener('mouseleave', () =>
+            gsap.to(card, { y: 0, scale: 1, duration: 0.32, ease: 'power2.inOut' })
+        );
+    });
+
+    // ── About desc fade ───────────────────────────────────
+    const aboutDesc = document.getElementById('about-desc');
+    if (aboutDesc) {
+        gsap.fromTo(aboutDesc,
+            { opacity: 0, y: 24 },
+            {
+                opacity: 1, y: 0, duration: 0.6, ease: 'power3.out',
+                scrollTrigger: { trigger: aboutDesc, start: 'top 88%', toggleActions: 'play none none none' }
+            }
+        );
+    }
+
+    // ── Rough Notation — "Dibuat dengan teliti" ───────────
+    ScrollTrigger.create({
+        trigger: '#tentang',
+        start: 'top 75%',
+        once: true,
+        onEnter: () => {
+            const h = document.querySelector('#tentang h2.split-heading');
+            if (h && RoughNotation) {
+                // highlight "teliti"
+                const spans = h.querySelectorAll('.split-word');
+                const target = Array.from(spans).find(s => s.textContent.includes('teliti'));
+                if (target) {
+                    RoughNotation.annotate(target, {
+                        type: 'highlight',
+                        color: 'rgba(201,125,78,0.25)',
+                        strokeWidth: 1,
+                        animationDuration: 600,
+                    }).show();
+                }
+            }
+        }
+    });
+
+    // ── Parallax (desktop only) ───────────────────────────
+    const isDesktop = () => window.innerWidth >= 1024;
+    const parallaxTargets = [
+        { id: 'parallax-hero-img',   speed: 0.35 },
+        { id: 'parallax-deco-1',     speed: 0.20 },
+        { id: 'parallax-deco-2',     speed: -0.15 },
+        { id: 'parallax-about-deco', speed: 0.25 },
+        { id: 'parallax-cta-1',      speed: 0.30 },
+        { id: 'parallax-cta-2',      speed: -0.20 },
+    ];
+    let rafPending = false;
+    function applyParallax() {
+        if (!isDesktop()) return;
+        const sy = window.scrollY;
+        parallaxTargets.forEach(({ id, speed }) => {
+            const el = document.getElementById(id);
+            if (!el) return;
+            const rect = el.closest('section')?.getBoundingClientRect();
+            if (rect && (rect.bottom < -window.innerHeight || rect.top > window.innerHeight * 2)) return;
+            el.style.transform = `translateY(${sy * speed}px)`;
+        });
+        rafPending = false;
+    }
+    window.addEventListener('scroll', () => {
+        if (!rafPending) { requestAnimationFrame(applyParallax); rafPending = true; }
+    }, { passive: true });
+    window.addEventListener('resize', () => {
+        if (!isDesktop()) parallaxTargets.forEach(({ id }) => {
+            const el = document.getElementById(id);
+            if (el) el.style.transform = '';
+        });
+    });
     applyParallax();
+});
 </script>
 @endpush

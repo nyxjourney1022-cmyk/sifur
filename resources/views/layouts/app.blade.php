@@ -13,6 +13,11 @@
     <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <style>
     </style>
+    {{-- GSAP + ScrollTrigger --}}
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js" defer></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js" defer></script>
+    {{-- Rough Notation --}}
+    <script src="https://unpkg.com/rough-notation/lib/rough-notation.iife.js" defer></script>
     @stack('styles')
 </head>
 <body class="bg-cream text-ink antialiased">
