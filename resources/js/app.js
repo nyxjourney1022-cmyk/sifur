@@ -49,22 +49,29 @@ import './bootstrap';
         }, { once: true });
     }
 
-    // Pastikan gambar tidak terlalu lama ditunggu (maks 8 detik)
-    const TIMEOUT = 8000;
+    // Minimum tampil 5 detik, maksimum 8 detik
+    const MIN_MS  = 5000;
+    const MAX_MS  = 8000;
 
     async function run() {
-        const imgs = collectImages();
+        const startAt = Date.now();
+        const imgs    = collectImages();
 
-        const raceTimeout = new Promise(resolve => setTimeout(resolve, TIMEOUT));
+        const raceTimeout = new Promise(resolve => setTimeout(resolve, MAX_MS));
         const loadAll     = Promise.all(imgs.map(waitImg));
 
-        // Tunggu semua gambar ATAU timeout, mana yang lebih cepat
+        // Tunggu semua gambar ATAU timeout maks 8 detik
         await Promise.race([loadAll, raceTimeout]);
 
-        // Pastikan window sudah benar-benar siap
+        // Pastikan window sudah siap
         if (document.readyState !== 'complete') {
             await new Promise(resolve => window.addEventListener('load', resolve, { once: true }));
         }
+
+        // Kalau sudah selesai dalam < 5 detik, sisakan waktu sampai genap 5 detik
+        const elapsed   = Date.now() - startAt;
+        const remaining = Math.max(0, MIN_MS - elapsed);
+        if (remaining > 0) await new Promise(resolve => setTimeout(resolve, remaining));
 
         reveal();
     }

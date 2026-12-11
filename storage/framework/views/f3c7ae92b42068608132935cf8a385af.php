@@ -23,10 +23,25 @@
 <body class="bg-cream text-ink antialiased">
 
 <div id="sifur-loading">
-    <span class="sifur-loading-brand">SIFUR</span>
-    <div class="sifur-loader"></div>
-    <p class="sifur-loading-text">Memuat halaman...</p>
+    <div id="lottie-loading" style="width:220px;height:220px;"></div>
+    <p class="sifur-loading-text teks">Memuat halaman...</p>
 </div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/lottie-web/5.12.2/lottie.min.js"></script>
+<script>
+(function(){
+    lottie.loadAnimation({
+        container:  document.getElementById('lottie-loading'),
+        renderer:   'svg',
+        loop:       true,
+        autoplay:   true,
+        path:       '/lottie/cat-loading.json',
+        rendererSettings: {
+            preserveAspectRatio: 'xMidYMid meet',
+            progressiveLoad:     false,
+        },
+    });
+})();
+</script>
 
 
 <header class="fixed top-0 left-0 right-0 z-[9999] bg-cream/80 backdrop-blur-md border-b border-sand">

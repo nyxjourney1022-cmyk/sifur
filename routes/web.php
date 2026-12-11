@@ -195,3 +195,11 @@ Route::prefix('api')->middleware(['web', 'auth', 'admin'])->group(function () {
     Route::put('/kayu/{id}',         [kayuController::class, 'update']);
     Route::delete('/kayu/{id}',      [kayuController::class, 'destroy']);
 });
+
+// ── Preview error pages (hapus setelah selesai testing) ──────
+Route::get('/preview/503', fn() => response()->view('errors.503', [], 503));
+Route::get('/preview/504', fn() => response()->view('errors.503', [], 503));
+Route::get('/preview/502', fn() => response()->view('errors.502', [], 502));
+Route::get('/preview/500', fn() => response()->view('errors.500', [], 500));
+Route::get('/preview/404', fn() => response()->view('errors.404', [], 404));
+Route::get('/preview/403', fn() => response()->view('errors.403', [], 403));

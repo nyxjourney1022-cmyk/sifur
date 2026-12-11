@@ -75,56 +75,44 @@ h1, h2, h3 { font-family: 'Fraunces', Georgia, serif; }
     position: fixed;
     inset: 0;
     z-index: 999999;
-    background: #F4EFE6; /* --color-cream */
+    background: #0a0a0a;
     display: flex;
     flex-direction: column;
     justify-content: center;
     align-items: center;
-    gap: 16px;
-    /* transisi untuk fade-out */
+    gap: 8px;
     transition: opacity 0.5s ease, visibility 0.5s ease;
     opacity: 1;
     visibility: visible;
 }
 
-/* Logo / nama toko */
-.sifur-loading-brand {
-    font-family: 'Fraunces', Georgia, serif;
-    font-size: 1.75rem;
-    font-weight: 600;
-    color: #2A2420; /* --color-ink */
-    letter-spacing: -0.01em;
+/* Div lottie — no layout shift */
+#lottie-loading {
+    display: block;
+    width: 300px;
+    height: 300px;
+    flex-shrink: 0;
 }
 
-/* Spinner sesuai tema wood */
-.sifur-loader {
-    width: 44px;
-    height: 44px;
-    border: 3px solid #EBE3D4;      /* --color-sand */
-    border-top-color: #8A5A3B;      /* --color-wood */
-    border-radius: 50%;
-    animation: sifur-spin 0.75s linear infinite;
-}
-
-@keyframes sifur-spin {
-    to { transform: rotate(360deg); }
+#lottie-loading svg {
+    display: block !important;
+    transform: none !important;
 }
 
 .sifur-loading-text {
     font-family: 'Inter', system-ui, sans-serif;
     font-size: 0.8rem;
-    color: #4A413A; /* --color-muted */
-    letter-spacing: 0.04em;
+    color: #ffffff;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
 }
 
-/* State saat JS menghilangkan loading */
+/* Fade-out */
 #sifur-loading.sifur-loading-out {
     opacity: 0;
     visibility: hidden;
     pointer-events: none;
 }
-
-/* Fallback — hidden class lama tetap didukung */
 #sifur-loading.hidden {
     opacity: 0;
     visibility: hidden;
