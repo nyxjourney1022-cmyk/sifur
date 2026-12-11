@@ -3,10 +3,10 @@
     <div class="max-w-7xl mx-auto px-6 lg:px-8">
 
         {{-- Header --}}
-        <div class="text-center mb-10 fade-up">
-            <p class="text-xs font-bold tracking-widest uppercase text-wood mb-2">Warisan Budaya</p>
-            <h2 class="font-serif text-3xl sm:text-4xl font-semibold text-ink">Peta Kerajinan Jepara</h2>
-            <p class="text-muted mt-3 max-w-xl mx-auto text-sm leading-relaxed">
+        <div class="text-center mb-10">
+            <p class="text-xs font-bold tracking-widest uppercase text-wood mb-2 split-heading">Warisan Budaya</p>
+            <h2 class="font-serif text-3xl sm:text-4xl font-semibold text-ink split-heading">Peta Kerajinan Jepara</h2>
+            <p class="text-muted mt-3 max-w-xl mx-auto text-sm leading-relaxed split-heading">
                 Setiap kecamatan di Jepara menyimpan keahlian kerajinan yang berbeda.
                 Hover untuk preview, klik untuk info lengkap.
             </p>
@@ -468,6 +468,8 @@
         }
 
         document.getElementById('peta-loading').style.display = 'none';
+        // Refresh ScrollTrigger agar heading peta terdeteksi
+        if (typeof ScrollTrigger !== 'undefined') ScrollTrigger.refresh();
 
     }).catch(err => {
         console.error('Gagal load peta:', err);
