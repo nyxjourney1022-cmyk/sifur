@@ -33,7 +33,7 @@ Aplikasi web toko furniture kayu berbasis Laravel. Mencakup katalog produk, rese
 
 ```bash
 # 1. Clone repo
-git clone <repo-url>
+git clone https://github.com/nyxjourney1022-cmyk/sifur.git
 cd sifur
 
 # 2. Install dependencies
