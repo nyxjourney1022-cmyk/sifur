@@ -68,10 +68,12 @@ Route::middleware('guest')->group(function () {
     Route::post('/login',    [AuthController::class, 'login']);
 
     // ── F6: Lupa Password (OTP) ───────────────────────────
-    Route::get('/forgot-password',         [AuthController::class, 'showForgotPassword'])->name('password.request');
-    Route::post('/forgot-password',        [AuthController::class, 'sendOtp'])->name('password.email');
-    Route::get('/reset-password/otp',      [AuthController::class, 'showOtpForm'])->name('password.otp');
-    Route::post('/reset-password/verify',  [AuthController::class, 'verifyOtp'])->name('password.verify');
+    Route::get('/forgot-password',              [AuthController::class, 'showForgotPassword'])->name('password.request');
+    Route::post('/forgot-password',             [AuthController::class, 'sendOtp'])->name('password.email');
+    Route::get('/reset-password/otp',           [AuthController::class, 'showOtpForm'])->name('password.otp');
+    Route::post('/reset-password/otp/check',    [AuthController::class, 'checkOtp'])->name('password.otp.check');
+    Route::get('/reset-password/new',           [AuthController::class, 'showNewPasswordForm'])->name('password.new');
+    Route::post('/reset-password/verify',       [AuthController::class, 'verifyOtp'])->name('password.verify');
 });
 
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout')->middleware('auth');

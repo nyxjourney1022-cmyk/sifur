@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Mail\ResetPasswordOtp;
 use App\Mail\VerifyEmailOtp;
 use App\Models\User;
 use Illuminate\Http\Request;
@@ -274,22 +275,38 @@ class AuthController extends Controller
                 self::OTP_EMAIL_KEY    => $email,
                 self::OTP_EXPIRES_KEY  => now()->addMinutes(self::OTP_TTL_MINUTES)->timestamp,
                 self::OTP_ATTEMPTS_KEY => 0,
+                'pwd_reset_email_show' => $email, // simpan permanen untuk form
             ]);
+
+            // Kirim OTP via email
+            try {
+                Mail::to($email)->send(new ResetPasswordOtp($otp, $email, $this->storeName()));
+            } catch (\Exception $e) {
+                // Log error tapi jangan expose ke user
+                \Illuminate\Support\Facades\Log::error('Reset password email failed: ' . $e->getMessage());
+            }
         }
 
         return redirect()->route('password.otp')
             ->with([
                 'otp_email'  => $email,
-                'otp_code'   => $user ? $otp : null,
+                'otp_code'   => app()->environment('local') && $user ? $otp : null,
                 'user_found' => (bool) $user,
             ]);
     }
 
     public function showOtpForm(Request $request)
     {
-        $email     = session('otp_email',  old('otp_email', ''));
+        // Baca email dari session permanen (bukan flash) supaya tidak hilang saat error
+        $email     = session('pwd_reset_email_show', session(self::OTP_EMAIL_KEY, ''));
         $otpCode   = session('otp_code');
         $userFound = session('user_found', true);
+
+        // Kalau tidak ada email sama sekali, kembalikan ke forgot password
+        if (!$email && !session(self::OTP_SESSION_KEY)) {
+            return redirect()->route('password.request')
+                ->withErrors(['email' => 'Silakan masukkan email terlebih dahulu.']);
+        }
 
         return view('auth.otp', [
             'store_name' => $this->storeName(),
@@ -299,12 +316,12 @@ class AuthController extends Controller
         ]);
     }
 
-    public function verifyOtp(Request $request)
+    // ── Step 1: Verifikasi OTP saja (belum ganti password) ───────
+    public function checkOtp(Request $request)
     {
         $request->validate([
-            'email'    => 'required|email',
-            'otp'      => 'required|string|size:6',
-            'password' => 'required|string|min:8|confirmed',
+            'email' => 'required|email',
+            'otp'   => 'required|string|size:6',
         ]);
 
         $email       = $request->input('email');
@@ -334,13 +351,68 @@ class AuthController extends Controller
             return back()->withErrors(['otp' => "Kode OTP salah. Sisa percobaan: {$sisa}."])->withInput();
         }
 
+        // OTP benar — tandai di session, arahkan ke form password baru
+        session(['pwd_otp_verified' => true, self::OTP_EMAIL_KEY => $email]);
+        session()->forget('pwd_reset_email_show');
+
+        return redirect()->route('password.new')
+            ->with('otp_email', $email);
+    }
+
+    // ── Step 2: Tampilkan form password baru (setelah OTP verified) ──
+    public function showNewPasswordForm(Request $request)
+    {
+        // Hanya boleh masuk kalau OTP sudah diverifikasi
+        if (!session('pwd_otp_verified')) {
+            return redirect()->route('password.request')
+                ->withErrors(['otp' => 'Silakan verifikasi kode OTP terlebih dahulu.']);
+        }
+
+        $email = session(self::OTP_EMAIL_KEY, '');
+
+        return view('auth.new-password', [
+            'store_name' => $this->storeName(),
+            'email'      => $email,
+        ]);
+    }
+
+    public function verifyOtp(Request $request)
+    {
+        $request->validate([
+            'email'    => 'required|email',
+            'password' => 'required|string|min:8|confirmed',
+        ]);
+
+        // Pastikan OTP sudah diverifikasi di step sebelumnya
+        if (!session('pwd_otp_verified')) {
+            return redirect()->route('password.request')
+                ->withErrors(['otp' => 'Silakan verifikasi kode OTP terlebih dahulu.']);
+        }
+
+        $email = $request->input('email');
+
+        // Pastikan email sesuai session
+        if (session(self::OTP_EMAIL_KEY) !== $email) {
+            return redirect()->route('password.request')
+                ->withErrors(['otp' => 'Sesi tidak valid. Silakan mulai ulang.']);
+        }
+
         $user = User::where('email', $email)->first();
         if (!$user) {
-            return back()->withErrors(['otp' => 'Akun tidak ditemukan.'])->withInput();
+            return back()->withErrors(['email' => 'Akun tidak ditemukan.'])->withInput();
         }
 
         $user->forceFill(['password' => Hash::make($request->input('password'))])->save();
-        session()->forget([self::OTP_SESSION_KEY, self::OTP_EMAIL_KEY, self::OTP_EXPIRES_KEY, self::OTP_ATTEMPTS_KEY]);
+
+        // Bersihkan semua session reset password
+        session()->forget([
+            self::OTP_SESSION_KEY,
+            self::OTP_EMAIL_KEY,
+            self::OTP_EXPIRES_KEY,
+            self::OTP_ATTEMPTS_KEY,
+            'pwd_otp_verified',
+            'pwd_reset_email_show',
+        ]);
 
         return redirect()->route('login')
             ->with('success', 'Password berhasil diubah! Silakan masuk dengan password baru.');

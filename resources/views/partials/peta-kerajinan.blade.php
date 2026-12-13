@@ -326,7 +326,8 @@
         };
         const mainlandLayer = L.geoJSON(mainlandFeatures);
         const bounds = mainlandLayer.getBounds();
-        map.fitBounds(bounds, { padding: [24, 24] });
+        // Zoom map
+        map.fitBounds(bounds, { padding: [-20, -20] });
         map.setMaxBounds(bounds.pad(0.4));
 
         // Fix peta tidak penuh — invalidate size setelah render
