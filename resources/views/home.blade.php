@@ -5,14 +5,12 @@
 @push('styles')
 <style>
     /* ── Parallax will-change ─────────────────────────────── */
-    #parallax-hero-img,
+    #parallax-bg-main,
     #parallax-deco-1,
     #parallax-deco-2,
     #parallax-about-deco,
     #parallax-cta-1,
     #parallax-cta-2 { will-change: transform; }
-
-    #parallax-hero-img { transform-origin: center center; }
 
     /* ── Split word ───────────────────────────────────────── */
     .split-word-wrap { overflow: hidden; display: inline-block; }
@@ -38,6 +36,14 @@
     .motion-card:hover {
         box-shadow: 0 20px 48px -8px rgba(0,0,0,0.14);
     }
+
+    /* ── Produk scroll — konversi scroll vertikal ke horizontal ── */
+    #produk-scroll-wrapper {
+        position: relative;
+    }
+    #prod-scroll {
+        scroll-behavior: smooth;
+    }
 </style>
 @endpush
 
@@ -48,17 +54,21 @@
 ═══════════════════════════════════════════════════════ --}}
 <section class="relative min-h-[92vh] flex items-center overflow-hidden bg-cream">
 
-    {{-- Background decorative shapes --}}
-    <div class="absolute inset-0 pointer-events-none">
-        <div id="parallax-deco-1" class="absolute -top-32 -right-32 w-[600px] h-[600px] rounded-full bg-sand opacity-60 will-change-transform"></div>
-        <div id="parallax-deco-2" class="absolute bottom-0 -left-24 w-80 h-80 rounded-full bg-sand opacity-40 will-change-transform"></div>
+    {{-- Background parallax — bgutama.jpeg --}}
+    <div class="absolute inset-0 pointer-events-none overflow-hidden">
+        <img id="parallax-bg-main"
+             src="{{ asset('image/BGUTAMA.jpeg') }}?v={{ time() }}"
+             alt=""
+             class="absolute inset-0 w-full h-full object-cover opacity-80 scale-110 will-change-transform">
+        <div id="parallax-deco-1" class="absolute -top-32 -right-32 w-[600px] h-[600px] rounded-full bg-sand opacity-40 will-change-transform"></div>
+        <div id="parallax-deco-2" class="absolute bottom-0 -left-24 w-80 h-80 rounded-full bg-sand opacity-30 will-change-transform"></div>
     </div>
 
     <div class="relative max-w-7xl mx-auto px-6 lg:px-8 w-full py-1 grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
 
         {{-- Text --}}
         <div class="gsap-hero-text">
-            <span id="hero-badge" class="inline-block text-xs font-semibold tracking-[.18em] uppercase text-olive mb-5 opacity-0">
+            <span id="hero-badge" class="inline-block text-xs font-semibold tracking-[.18em] uppercase text-white mb-5 opacity-0">
                 Furniture Kayu Berkualitas
             </span>
             <h1 class="font-serif text-5xl md:text-6xl lg:text-7xl font-medium text-ink leading-[1.05] mb-6" id="hero-heading">
@@ -66,7 +76,7 @@
                 <em class="not-italic text-wood">furniture</em>
                 yang tepat
             </h1>
-            <p id="hero-desc" class="text-muted text-lg leading-relaxed mb-10 max-w-lg opacity-0">
+            <p id="hero-desc" class="text-black text-lg leading-relaxed mb-10 max-w-lg opacity-0">
                 Dibuat dari kayu pilihan oleh pengrajin berpengalaman, untuk rumah, kantor, dan hunian Anda.
             </p>
             <div id="hero-cta" class="flex flex-wrap gap-4 opacity-0">
@@ -88,8 +98,8 @@
             <div class="flex flex-wrap gap-8 mt-14 pt-10 border-t border-sand">
                 @foreach($stats as $stat)
                 <div class="gsap-stat">
-                    <p class="font-serif text-3xl font-medium text-ink">{{ data_get($stat, 'value') }}</p>
-                    <p class="text-sm text-muted mt-0.5">{{ data_get($stat, 'label') }}</p>
+                    <p class="font-serif text-3xl font-medium text-black">{{ data_get($stat, 'value') }}</p>
+                    <p class="text-sm text-black/70 mt-0.5">{{ data_get($stat, 'label') }}</p>
                 </div>
                 @endforeach
             </div>
@@ -100,12 +110,11 @@
         <div class="gsap-hero-visual relative hidden lg:block -mt-10">
             <div class="relative w-full aspect-square max-w-lg mx-auto">
 
-               {{-- Foto hero --}}
+               {{-- Foto hero — normal, tanpa parallax --}}
 <div class="absolute inset-0 rounded-[3rem] overflow-hidden shadow-2xl">
-    <img id="parallax-hero-img"
-         src="{{ asset('image/furniture-ruang-tamu-kayu.jpg') }}"
+    <img src="{{ asset('image/furniture-ruang-tamu-kayu.jpg') }}"
          alt="Ruang tamu furniture kayu"
-         class="w-full h-full object-cover scale-110 will-change-transform">
+         class="w-full h-full object-cover">
                     {{-- Subtle gradient overlay bawah --}}
                     <div class="absolute inset-0 bg-gradient-to-t from-ink/20 via-transparent to-transparent"></div>
                 </div>
@@ -241,12 +250,12 @@ $imgUrl  = $imgFile ? asset('image/kategori/' . $imgFile) : null;
     </div>
 
     {{-- Scroll container — full bleed --}}
-    <div class="relative">
+    <div class="relative" id="produk-scroll-wrapper">
         <div id="prod-scroll"
-             class="flex gap-6 overflow-x-auto scroll-x snap-x-mandatory pb-4 px-6 lg:px-8"
-             style="scroll-padding-left: 2rem;">
+             class="flex gap-6 overflow-x-auto scroll-x pb-4 px-6 lg:px-8"
+             style="scroll-padding-left: 2rem; scroll-behavior: auto;">
             @forelse($products as $product)
-            <div class="snap-start shrink-0 w-72 group gsap-card motion-card rounded-3xl">
+            <div class="shrink-0 w-72 group gsap-card motion-card rounded-3xl">
                 {{-- Image --}}
                 <div class="w-full h-64 rounded-3xl overflow-hidden bg-sand mb-5 relative">
                     @if(data_get($product, 'image'))
@@ -293,7 +302,7 @@ $imgUrl  = $imgFile ? asset('image/kategori/' . $imgFile) : null;
             @endforelse
 
             {{-- Last card: Lihat Semua --}}
-            <div class="snap-start shrink-0 w-72 flex items-center justify-center">
+            <div class="shrink-0 w-72 flex items-center justify-center">
                 <a href="{{ url('/katalog') }}"
                    class="flex flex-col items-center gap-4 p-10 rounded-3xl border-2 border-dashed border-sand hover:border-wood transition-colors group text-center">
                     <div class="w-14 h-14 rounded-full bg-sand group-hover:bg-wood/10 flex items-center justify-center transition-colors">
@@ -458,6 +467,86 @@ btnLeft?.addEventListener('click',  () => scrollEl.scrollBy({ left: -STEP, behav
 btnRight?.addEventListener('click', () => scrollEl.scrollBy({ left:  STEP, behavior: 'smooth' }));
 scrollEl?.addEventListener('scroll', updateButtons);
 updateButtons();
+
+// ── Scroll vertikal → horizontal di section produk ────────
+(function () {
+    const section = document.getElementById('produk');
+    const rail    = document.getElementById('prod-scroll');
+    if (!section || !rail) return;
+
+    const isMouse = () => window.matchMedia('(pointer: fine)').matches;
+
+    // Target scroll — dianimasikan dengan lerp (linear interpolation)
+    let targetX  = 0;
+    let currentX = 0;
+    let rafId    = null;
+    let inView   = false;
+    let pending  = 0; // akumulasi scroll sebelum threshold tercapai
+
+    // IntersectionObserver — aktif saat section 70% terlihat di viewport
+    const observer = new IntersectionObserver((entries) => {
+        inView = entries[0].isIntersecting;
+        // Flush delta yang sudah terkumpul saat baru masuk viewport
+        if (inView && pending !== 0) {
+            const maxScroll = rail.scrollWidth - rail.clientWidth;
+            targetX = Math.max(0, Math.min(maxScroll, targetX + pending));
+            pending = 0;
+            if (!rafId) rafId = requestAnimationFrame(animate);
+        }
+    }, { threshold: 0.68 });
+    observer.observe(section);
+
+    // Animasi lerp — lebih lambat (0.08)
+    function animate() {
+        const diff = targetX - currentX;
+        if (Math.abs(diff) < 0.5) {
+            currentX = targetX;
+            rail.scrollLeft = currentX;
+            updateButtons();
+            rafId = null;
+            return;
+        }
+        currentX += diff * 0.08;
+        rail.scrollLeft = currentX;
+        updateButtons();
+        rafId = requestAnimationFrame(animate);
+    }
+
+    window.addEventListener('wheel', (e) => {
+        if (!isMouse()) return;
+
+        const maxScroll = rail.scrollWidth - rail.clientWidth;
+
+        if (!inView) {
+            // Belum masuk viewport — akumulasi delta kalau section sudah dekat
+            const rect = section.getBoundingClientRect();
+            const nearSection = rect.top < window.innerHeight && rect.bottom > 0;
+            if (nearSection) pending += e.deltaY;
+            return;
+        }
+
+        const goingDown = e.deltaY > 0;
+        const goingUp   = e.deltaY < 0;
+        const canRight  = currentX < maxScroll - 2;
+        const canLeft   = currentX > 2;
+
+        if ((goingDown && canRight) || (goingUp && canLeft)) {
+            e.preventDefault();
+            targetX = Math.max(0, Math.min(maxScroll, targetX + e.deltaY * 1.8));
+
+            if (!rafId) rafId = requestAnimationFrame(animate);
+        }
+        // Kalau sudah ujung → scroll vertikal normal
+    }, { passive: false });
+
+    // Sync currentX & targetX saat user swipe manual (touch/trackpad)
+    rail.addEventListener('scroll', () => {
+        if (!rafId) {
+            currentX = rail.scrollLeft;
+            targetX  = rail.scrollLeft;
+        }
+    });
+})();
 
 // ═══════════════════════════════════════════════════════════
 // GSAP + ScrollTrigger + Rough Notation
@@ -739,7 +828,7 @@ waitLibs(function () {
     // ── Parallax (desktop only) ───────────────────────────
     const isDesktop = () => window.innerWidth >= 1024;
     const parallaxTargets = [
-        { id: 'parallax-hero-img',   speed: 0.35 },
+        { id: 'parallax-bg-main',    speed: 0.25 },
         { id: 'parallax-deco-1',     speed: 0.20 },
         { id: 'parallax-deco-2',     speed: -0.15 },
         { id: 'parallax-about-deco', speed: 0.25 },
