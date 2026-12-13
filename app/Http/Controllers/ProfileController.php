@@ -22,10 +22,11 @@ class ProfileController extends Controller
         $user = Auth::user();
 
         $data = $request->validate([
-            'name'     => 'required|string|max:255',
-            'phone'    => 'nullable|string|max:20',
-            'avatar'   => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
-            'password' => 'nullable|string|min:8|confirmed',
+            'name'             => 'required|string|max:255',
+            'phone'            => 'nullable|string|max:20',
+            'avatar'           => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
+            'current_password' => 'nullable|string',
+            'password'         => 'nullable|string|min:8|confirmed',
         ]);
 
         // Upload foto profil
@@ -36,12 +37,16 @@ class ProfileController extends Controller
             $data['avatar'] = $request->file('avatar')->store('avatars', 'public');
         }
 
-        // Update password
+        // Update password — wajib verifikasi password lama
         if (!empty($data['password'])) {
+            if (empty($request->current_password) || !Hash::check($request->current_password, $user->password)) {
+                return back()->withErrors(['current_password' => 'Password lama tidak sesuai.'])->withInput();
+            }
             $data['password'] = Hash::make($data['password']);
         } else {
             unset($data['password']);
         }
+        unset($data['current_password']);
 
         $user->update($data);
 

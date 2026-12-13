@@ -38,7 +38,7 @@ Route::get('/geojson/{file}', function (string $file) {
 
 // ── OSRM Proxy — routing via server ──────────────────────────
 Route::get('/api/osrm-route', function (\Illuminate\Http\Request $request) {
-    $coords = $request->query('coords'); // "lng1,lat1;lng2,lat2"
+    $coords = $request->query('coords');
     if (!$coords) return response()->json(['error' => 'coords required'], 400);
 
     $url = "https://router.project-osrm.org/route/v1/driving/{$coords}?overview=full&geometries=geojson";
@@ -50,7 +50,7 @@ Route::get('/api/osrm-route', function (\Illuminate\Http\Request $request) {
     } catch (\Exception $e) {
         return response()->json(['error' => 'routing failed'], 500);
     }
-})->middleware('web')->name('osrm.proxy');
+})->middleware(['web', 'throttle:30,1'])->name('osrm.proxy');
 
 // ── Public pages ──────────────────────────────────────
 Route::get('/',             [HomeController::class, 'index'])->name('home');
@@ -210,10 +210,4 @@ Route::prefix('api')->middleware(['web', 'auth', 'admin'])->group(function () {
     Route::delete('/kayu/{id}',      [kayuController::class, 'destroy']);
 });
 
-// ── Preview error pages (hapus setelah selesai testing) ──────
-Route::get('/preview/503', fn() => response()->view('errors.503', [], 503));
-Route::get('/preview/504', fn() => response()->view('errors.503', [], 503));
-Route::get('/preview/502', fn() => response()->view('errors.502', [], 502));
-Route::get('/preview/500', fn() => response()->view('errors.500', [], 500));
-Route::get('/preview/404', fn() => response()->view('errors.404', [], 404));
-Route::get('/preview/403', fn() => response()->view('errors.403', [], 403));
+// ── End of routes ─────────────────────────────────────────────

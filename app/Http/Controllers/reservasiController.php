@@ -42,7 +42,7 @@ class reservasiController extends Controller
     {
         $request->validate([
             'catatan'             => 'nullable|string|max:500',
-            'address_id'          => 'nullable|exists:user_addresses,id',
+            'address_id'          => 'nullable|exists:user_addresses,id,user_id,' . auth()->id(),
             'no_tlp'              => 'nullable|string|max:20',
             'alamat_baru'         => 'nullable|string|max:500',
             'kota_baru'           => 'nullable|string|max:100',
