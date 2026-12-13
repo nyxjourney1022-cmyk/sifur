@@ -49,8 +49,9 @@ import './bootstrap';
         }, { once: true });
     }
 
-    // Minimum tampil 5 detik, maksimum 8 detik
-    const MIN_MS  = 5000;
+    const isHome  = window.location.pathname === '/' || window.location.pathname === '';
+    const isAdmin = window.location.pathname.startsWith('/admin');
+    const MIN_MS  = isAdmin ? 0 : isHome ? 5000 : 3000;
     const MAX_MS  = 8000;
 
     async function run() {

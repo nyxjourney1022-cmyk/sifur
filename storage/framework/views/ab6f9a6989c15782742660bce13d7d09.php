@@ -122,9 +122,13 @@
 
     // ── Init Leaflet — tanpa tile, hanya GeoJSON ───────────────
     const map = L.map('peta-kerajinan', {
-        zoomControl:        true,
+        zoomControl:        false,
         scrollWheelZoom:    false,
-        dragging:           true,
+        dragging:           false,
+        touchZoom:          false,
+        doubleClickZoom:    false,
+        boxZoom:            false,
+        keyboard:           false,
         attributionControl: false,
     });
 

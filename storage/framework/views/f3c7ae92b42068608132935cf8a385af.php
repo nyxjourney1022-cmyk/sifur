@@ -14,32 +14,45 @@
     <style>
     </style>
     
+    <link rel="preload" href="/lottie/cat-loading.json" as="fetch" crossorigin>
+    
     <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js" defer></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js" defer></script>
     
     <script src="https://unpkg.com/rough-notation/lib/rough-notation.iife.js" defer></script>
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/lottie-web/5.12.2/lottie.min.js"></script>
     <?php echo $__env->yieldPushContent('styles'); ?>
 </head>
 <body class="bg-cream text-ink antialiased">
 
 <div id="sifur-loading">
-    <div id="lottie-loading" style="width:220px;height:220px;"></div>
-    <p class="sifur-loading-text teks">Memuat halaman...</p>
+    <div id="lottie-loading" style="width:300px;height:300px;display:block;"></div>
+    <p class="sifur-loading-text teks">Memuat halaman<span class="dots"><span>.</span><span>.</span><span>.</span></span></p>
 </div>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/lottie-web/5.12.2/lottie.min.js"></script>
 <script>
 (function(){
-    lottie.loadAnimation({
-        container:  document.getElementById('lottie-loading'),
-        renderer:   'svg',
-        loop:       true,
-        autoplay:   true,
-        path:       '/lottie/cat-loading.json',
-        rendererSettings: {
-            preserveAspectRatio: 'xMidYMid meet',
-            progressiveLoad:     false,
-        },
-    });
+    function initLottie() {
+        var el = document.getElementById('lottie-loading');
+        if (!el) return;
+        lottie.loadAnimation({
+            container:  el,
+            renderer:   'svg',
+            loop:       true,
+            autoplay:   true,
+            path:       '/lottie/cat-loading.json',
+            rendererSettings: {
+                preserveAspectRatio: 'xMidYMid meet',
+                progressiveLoad:     false,
+            },
+        });
+    }
+    // Tunggu DOM ready baru init — pastikan div sudah ada
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initLottie);
+    } else {
+        initLottie();
+    }
 })();
 </script>
 
@@ -545,14 +558,22 @@ const CartDrawer = {
     },
 };
 
-// Init badge on load
+// Init badge on load — pakai session count dulu, fetch hanya kalau perlu
 document.addEventListener('DOMContentLoaded', async () => {
-    if (!isLoggedIn) return;
+    <?php if(auth()->guard()->check()): ?>
+    // Langsung set dari session (PHP) — tidak perlu AJAX
+    const sessionCount = <?php echo e(session('cart_count', 0)); ?>;
+    if (sessionCount > 0) {
+        updateCartBadge(sessionCount);
+        return; // Sudah cukup, tidak perlu fetch
+    }
+    // Kalau session kosong (pertama kali / habis), baru fetch
     try {
         const res  = await fetch('/cart', { headers: { 'Accept': 'application/json' } });
         const data = await res.json();
         if (data.success) updateCartBadge(data.total_items);
     } catch(e) {}
+    <?php endif; ?>
 });
 </script>
 

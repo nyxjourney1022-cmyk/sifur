@@ -28,14 +28,18 @@ class CartController extends Controller
             'subtotal_fmt'=> 'Rp ' . number_format($item->barang->harga * $item->jumlah, 0, ',', '.'),
         ]);
 
-        $total = $items->sum('subtotal');
+        $total      = $items->sum('subtotal');
+        $totalItems = $items->sum('jumlah');
+
+        // Simpan count di session supaya badge tidak perlu query ulang tiap halaman
+        session(['cart_count' => $totalItems]);
 
         return response()->json([
             'success'    => true,
             'items'      => $items,
             'total'      => $total,
             'total_fmt'  => 'Rp ' . number_format($total, 0, ',', '.'),
-            'total_items'=> $items->sum('jumlah'),
+            'total_items'=> $totalItems,
         ]);
     }
 
@@ -71,6 +75,9 @@ class CartController extends Controller
         }
 
         $totalItems = $cart->items()->sum('jumlah');
+
+        // Update session count
+        session(['cart_count' => $totalItems]);
 
         return response()->json([
             'success'     => true,
@@ -111,12 +118,15 @@ class CartController extends Controller
         $cartItem = $cart->items()->findOrFail($id);
         $cartItem->delete();
 
-        $total = $cart->items()->with('barang')->get()->sum(fn($i) => $i->barang->harga * $i->jumlah);
+        $total      = $cart->items()->with('barang')->get()->sum(fn($i) => $i->barang->harga * $i->jumlah);
+        $totalItems = $cart->items()->sum('jumlah');
+
+        session(['cart_count' => $totalItems]);
 
         return response()->json([
             'success'     => true,
             'total_fmt'   => 'Rp ' . number_format($total, 0, ',', '.'),
-            'total_items' => $cart->items()->sum('jumlah'),
+            'total_items' => $totalItems,
         ]);
     }
 

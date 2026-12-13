@@ -22,6 +22,20 @@ use Illuminate\Support\Facades\Route;
 Route::get('/kerajinan/{slug}', [KerajinanController::class, 'show'])->name('kerajinan.show');
 Route::get('/api/kerajinan',    [KerajinanController::class, 'apiIndex'])->name('kerajinan.api');
 
+// ── GeoJSON static — cache 7 hari di browser ─────────────────
+Route::get('/geojson/{file}', function (string $file) {
+    $file = basename($file); // sanitasi — cegah path traversal
+    $path = public_path('geojson/' . $file);
+    if (!file_exists($path) || !str_ends_with($file, '.geojson')) {
+        abort(404);
+    }
+    return response()->file($path, [
+        'Content-Type'  => 'application/geo+json',
+        'Cache-Control' => 'public, max-age=604800, stale-while-revalidate=86400',
+        'Vary'          => 'Accept-Encoding',
+    ]);
+})->where('file', '.*\.geojson');
+
 // ── OSRM Proxy — routing via server ──────────────────────────
 Route::get('/api/osrm-route', function (\Illuminate\Http\Request $request) {
     $coords = $request->query('coords'); // "lng1,lat1;lng2,lat2"

@@ -43,26 +43,29 @@ class KerajinanController extends Controller
     // GET /api/kerajinan — data untuk peta (JSON)
     public function apiIndex()
     {
-        $data = KerajinanDaerah::where('aktif', true)
-            ->get(['id', 'kecamatan', 'slug', 'kerajinan_utama', 'tagline',
-                   'deskripsi_singkat', 'foto_utama', 'warna',
-                   'produk_unggulan', 'bahan_utama', 'sejak'])
-            ->map(function ($k) {
-                return [
-                    'kecamatan'        => $k->kecamatan,
-                    'slug'             => $k->slug,
-                    'kerajinan_utama'  => $k->kerajinan_utama,
-                    'tagline'          => $k->tagline,
-                    'deskripsi_singkat'=> $k->deskripsi_singkat,
-                    'foto_url'         => $k->foto_utama ? asset('storage/' . $k->foto_utama) : null,
-                    'warna'            => $k->warna,
-                    'produk_unggulan'  => $k->produk_unggulan,
-                    'bahan_utama'      => $k->bahan_utama,
-                    'sejak'            => $k->sejak,
-                ];
-            });
+        $data = \Illuminate\Support\Facades\Cache::remember('kerajinan_api', 86400, function () {
+            return KerajinanDaerah::where('aktif', true)
+                ->get(['id', 'kecamatan', 'slug', 'kerajinan_utama', 'tagline',
+                       'deskripsi_singkat', 'foto_utama', 'warna',
+                       'produk_unggulan', 'bahan_utama', 'sejak'])
+                ->map(function ($k) {
+                    return [
+                        'kecamatan'        => $k->kecamatan,
+                        'slug'             => $k->slug,
+                        'kerajinan_utama'  => $k->kerajinan_utama,
+                        'tagline'          => $k->tagline,
+                        'deskripsi_singkat'=> $k->deskripsi_singkat,
+                        'foto_url'         => $k->foto_utama ? asset('storage/' . $k->foto_utama) : null,
+                        'warna'            => $k->warna,
+                        'produk_unggulan'  => $k->produk_unggulan,
+                        'bahan_utama'      => $k->bahan_utama,
+                        'sejak'            => $k->sejak,
+                    ];
+                });
+        });
 
-        return response()->json(['success' => true, 'data' => $data]);
+        return response()->json(['success' => true, 'data' => $data])
+            ->header('Cache-Control', 'public, max-age=86400, stale-while-revalidate=3600');
     }
 
     // ── ADMIN ─────────────────────────────────────────────────
@@ -123,8 +126,8 @@ class KerajinanController extends Controller
             'aktif'             => $request->boolean('aktif', true),
         ]);
 
-        return response()->json(['success' => true, 'message' => 'Data kerajinan berhasil ditambahkan']);
-    }
+        \Illuminate\Support\Facades\Cache::forget('kerajinan_api');
+        return response()->json(['success' => true, 'message' => 'Data kerajinan berhasil ditambahkan']);    }
 
     // PUT /admin/kerajinan/{id}
     public function adminUpdate(Request $request, int $id)
@@ -160,6 +163,7 @@ class KerajinanController extends Controller
 
         $kerajinan->update($updates);
 
+        \Illuminate\Support\Facades\Cache::forget('kerajinan_api');
         return response()->json(['success' => true, 'message' => 'Data berhasil diperbarui', 'data' => $kerajinan]);
     }
 
