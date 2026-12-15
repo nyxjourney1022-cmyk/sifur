@@ -23,7 +23,7 @@
                     <div class="w-8 h-8 border-2 border-wood border-t-transparent rounded-full animate-spin mb-3"></div>
                     <p class="text-sm text-muted">Memuat peta Jepara...</p>
                 </div>
-                <div id="peta-kerajinan" class="w-full rounded-3xl" style="height:500px; min-height:400px;"></div>
+                <div id="peta-kerajinan" class="w-full rounded-3xl" style="height:500px; min-height:300px;"></div>
             </div>
 
             {{-- Panel samping --}}
@@ -495,6 +495,13 @@
     font-family: 'Inter', sans-serif;
 }
 .leaflet-tooltip-custom::before { display: none; }
-/* Sembunyikan attribution Leaflet --*/
 .leaflet-control-attribution { display: none !important; }
+
+/* Tinggi peta responsive */
+@media (max-width: 768px) {
+    #peta-kerajinan { height: 320px !important; min-height: 280px !important; }
+}
+@media (max-width: 480px) {
+    #peta-kerajinan { height: 260px !important; min-height: 240px !important; }
+}
 </style>

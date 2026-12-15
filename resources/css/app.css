@@ -75,7 +75,7 @@ h1, h2, h3 { font-family: 'Fraunces', Georgia, serif; }
     position: fixed;
     inset: 0;
     z-index: 999999;
-    background: #0a0a0a;
+    background: #000000;
     display: flex;
     flex-direction: column;
     justify-content: center;
@@ -93,6 +93,13 @@ h1, h2, h3 { font-family: 'Fraunces', Georgia, serif; }
     height: 300px;
     flex-shrink: 0;
 }
+/* Paksa SVG kucing jadi warna gelap supaya terlihat di bg terang */
+/* #lottie-loading svg path,
+#lottie-loading svg ellipse,
+#lottie-loading svg circle {
+    fill: #000000 !important;
+    stroke: #000000 !important;
+} */
 
 #lottie-loading svg {
     display: block !important;
