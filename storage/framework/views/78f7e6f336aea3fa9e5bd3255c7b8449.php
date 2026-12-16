@@ -481,7 +481,7 @@ updateButtons();
             pending = 0;
             if (!rafId) rafId = requestAnimationFrame(animate);
         }
-    }, { threshold: 0.68 });
+    }, { threshold: 0.7 });
     observer.observe(section);
 
     // Animasi lerp — lebih lambat (0.08)
